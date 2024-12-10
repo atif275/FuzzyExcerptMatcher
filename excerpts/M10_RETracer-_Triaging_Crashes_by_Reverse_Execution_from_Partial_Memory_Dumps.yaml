@@ -1,0 +1,43 @@
+1:
+  90_excr:
+  - Many software providers operate crash reporting services to automatically collect
+    crashes from millions of customers and file bug reports. Precisely triaging crashes
+    is necessary and important for software providers because the millions of crashes
+    that may be reported every day are critical in identifying high impact bugs.
+  - However, the triaging accuracy of existing systems is limited, as they rely only
+    on the syntactic information of the stack trace at the moment of a crash without
+    analyzing program semantics.
+  - In this paper, we present RETracer, the first system to triage software crashes
+    based on program semantics reconstructed from memory dumps.
+2:
+  90_excr:
+  - RETracer performs binary-level backward taint analysis without a recorded execution
+    trace to understand how functions on the stack contribute to the crash.
+  - RETracer combines concrete reverse execution with static forward analysis to track
+    register values and understand how functions contribute to a crash.
+  - RETracer was designed to meet the requirements of large-scale crash reporting
+    services.
+  - RETracer automates this debugging process by realizing binary-level backward taint
+    analysis based only on memory dumps.
+3:
+  90_excr:
+  - "We have implemented RETracer for x86 and x86-64 native code, and compared it\
+    \ with the existing crash triaging tool used by Microsoft. We found that RETracer\
+    \ eliminates two thirds of triage errors based on a manual analysis of 140 bugs\
+    \ fixed in Microsoft Windows and Office. RETracer has been deployed as the main\
+    \ crash triaging system on Microsoft\u2019s crash reporting service."
+4:
+  90_excr:
+  - RETracer can analyze all crashes caused by access violations, except for those
+    due to stack overflows (i.e., out of stack space), unloaded modules and bit flips
+    [29].
+  - RETracer performs backward taint analysis to triage crashes. This essentially
+    mimics how developers analyze crashes.
+  - RETracer is the first system to successfully perform binary-level backward taint
+    analysis without an execution trace for crash triaging.
+  - "RETracer has been deployed as the main crash triaging system on Microsoft\u2019\
+    s crash reporting service."
+  - RETracer uses concrete addresses rather than symbolic expressions to represent
+    memory locations.
+  - RETracer combines concrete reverse execution and static forward analysis to track
+    register values.

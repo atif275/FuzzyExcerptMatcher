@@ -1,0 +1,39 @@
+1:
+  90_excr:
+  - In this paper, we propose to apply artificial neural networks to solve important
+    yet difficult problems in binary analysis. Specifically, we tackle the problem
+    of function identification, a crucial first step in many binary analysis techniques.
+2:
+  90_excr:
+  - In this paper, we propose to apply artificial neural networks to solve important
+    yet difficult problems in binary analysis. Specifically, we tackle the problem
+    of function identification, a crucial first step in many binary analysis techniques.
+  - Using a dataset from prior work, we show that recurrent neural networks can identify
+    functions in binaries with greater accuracy and efficiency than the state-of-the-art
+    machine-learning-based method.
+  - We can train the model an order of magnitude faster and evaluate it on binaries
+    hundreds of times faster. Furthermore, it halves the error rate on six out of
+    eight benchmarks, and performs comparably on the remaining two.
+3:
+  90_excr:
+  - Using a dataset from prior work, we show that recurrent neural networks can identify
+    functions in binaries with greater accuracy and efficiency than the state-of-the-art
+    machine-learning-based method.
+  - We can train the model an order of magnitude faster and evaluate it on binaries
+    hundreds of times faster.
+  - Furthermore, it halves the error rate on six out of eight benchmarks, and performs
+    comparably on the remaining two.
+4:
+  90_excr:
+  - In this paper, we propose to apply artificial neural networks to solve important
+    yet difficult problems in binary analysis. Specifically, we tackle the problem
+    of function identification, a crucial first step in many binary analysis techniques.
+  - Using a dataset from prior work, we show that recurrent neural networks can identify
+    functions in binaries with greater accuracy and efficiency than the state-of-the-art
+    machine-learning-based method.
+  - Furthermore, advances with neural networks in other applications might prove directly
+    adaptable and lead to 'free' gains in performance; this work certainly relies
+    on general advances within neural networks targeted at entirely different applications.
+  - Given the success that neural networks have shown in other applications, we raise
+    the question of whether they would also prove adept at problems in binary analysis,
+    such as function identification.

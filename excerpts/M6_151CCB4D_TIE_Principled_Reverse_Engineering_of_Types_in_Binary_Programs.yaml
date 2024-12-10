@@ -1,0 +1,41 @@
+1:
+  90_excr:
+  - A recurring problem in security is reverse engineering binary code to recover
+    high-level language data abstractions and types.
+  - High-level programming languages have data abstractions such as buffers, structures,
+    and local variables that all help programmers and program analyses reason about
+    programs in a scalable manner.
+  - During compilation, these abstractions are removed as code is translated down
+    to operations on registers and one globally addressed memory region.
+  - "Reverse engineering consists of \u201Cundoing\u201D the compilation to recover\
+    \ high-level information so that programmers, security professionals, and analyses\
+    \ can all more easily reason about the binary code."
+2:
+  90_excr:
+  - In this paper we develop novel techniques for reverse engineering data type abstractions
+    from binary programs. At the heart of our approach is a novel type reconstruction
+    system based upon binary code analysis.
+  - Our techniques and system can be applied as part of both static or dynamic analysis,
+    thus are extensible to a large number of security settings.
+  - Our results on 87 programs show that TIE is both more accurate and more precise
+    at recovering high-level types than existing mechanisms.
+3:
+  90_excr:
+  - Our results on 87 programs show that TIE is both more accurate and more precise
+    at recovering high-level types than existing mechanisms.
+  - 'We evaluate TIE against two state-of-the-art competing approaches: the Hex-rays
+    decompiler [2] and the REWARDS [12] system. We propose two metrics for reverse
+    engineering algorithms: how conservative they are at giving a type the correct
+    term, and how precise they are in that we want terms to be typed with as specific
+    a type as possible. We show TIE is significantly more conservative and precise
+    than previous approaches on a test suite of 87 programs.'
+4:
+  90_excr:
+  - In this paper we develop novel techniques for reverse engineering data type abstractions
+    from binary programs.
+  - Our techniques and system can be applied as part of both static or dynamic analysis,
+    thus are extensible to a large number of security settings.
+  - Our results on 87 programs show that TIE is both more accurate and more precise
+    at recovering high-level types than existing mechanisms.
+  - The core of TIE is a novel type reconstruction approach based upon binary code
+    analysis for typing recovered variables.

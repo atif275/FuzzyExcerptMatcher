@@ -1,0 +1,39 @@
+1:
+  90_excr:
+  - Mobile operating systems like Android failed to provide sufficient protection
+    on personal data, and privacy leakage becomes a major concern.
+  - To understand the security risks and privacy leakage, analysts have to carry out
+    data-flow analysis.
+  - In 2014, Android upgraded with a fundamentally new design known as Android RunTime
+    (ART) environment in Android 5.0.
+  - ART adopts ahead-of-time compilation strategy and replaces previous virtual-machine-based
+    Dalvik.
+  - Unfortunately, many data-flow analysis systems like TaintDroid [19] were designed
+    for the legacy Dalvik environment.
+  - This makes data-flow analysis of new apps and malware infeasible.
+2:
+  90_excr:
+  - "We design a multi-level information-\uFB02ow tracking system for the new Android\
+    \ system called TaintART."
+  - TaintART employs a multi-level taint analysis technique to minimize the taint
+    tag storage.
+  - "Taint tags can be stored in processor registers to provide e\uFB03cient taint\
+    \ propagation operations."
+  - We also customize the ART compiler to maximize performance gains of the ahead-of-time
+    compilation optimizations.
+3:
+  90_excr:
+  - We demonstrate that TaintART only incurs less than 15 % overheads on a CPU-bound
+    microbenchmark and negligible overhead on built-in or third-party applications.
+  - Compared to legacy Dalvik environment in Android 4.4, TaintART achieves about
+    99.7 % faster performance for Java runtime benchmark.
+4:
+  90_excr:
+  - TaintART introduces a multi-level taint label so as to tag the sensitive levels
+    of different taint sources.
+  - TaintART instruments Android's compiler and utilizes processor registers for taint
+    storage.
+  - TaintART employs a multi-level taint analysis technique to minimize the taint
+    tag storage.
+  - We also implement a multi-level privacy enforcement to prevent sensitive data
+    leakage.

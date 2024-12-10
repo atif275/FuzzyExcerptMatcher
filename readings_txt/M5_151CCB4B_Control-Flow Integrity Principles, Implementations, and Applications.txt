@@ -1,0 +1,2312 @@
+4
+
+Control-Flow Integrity
+Principles, Implementations, and Applications
+
+MART·IN ABADI
+University of California, Santa Cruz and Microsoft Research
+MIHAI BUDIU
+Microsoft Research
+·ULFAR ERLINGSSON
+Reykjav·ık University and Microsoft Research
+and
+JAY LIGATTI
+University of South Florida
+
+Current software attacks often build on exploits that subvert machine-code execution. The enforce-
+ment of a basic safety property, control-ﬂow integrity (CFI), can prevent such attacks from arbitrar-
+ily controlling program behavior. CFI enforcement is simple and its guarantees can be established
+formally, even with respect to powerful adversaries. Moreover, CFI enforcement is practical: It is
+compatible with existing software and can be done efﬁciently using software rewriting in commod-
+ity systems. Finally, CFI provides a useful foundation for enforcing further security policies, as we
+demonstrate with efﬁcient software implementations of a protected shadow call stack and of access
+control for memory regions.
+
+Categories and Subject Descriptors: D.4.6 [Operating Systems]: Security and Protection; D.3.4
+[Programming Languages]: Processors; D.2.4 [Software Engineering]: Software/Program Ver-
+iﬁcation
+
+General Terms: Security, Languages, Veriﬁcation
+
+Additional Key Words and Phrases: Binary rewriting, control-ﬂow graph, inlined reference moni-
+tors, vulnerabilities
+
+Parts of this work were presented, in preliminary form, at the 12th ACM Conference on Computer
+and Communications Security [Abadi et al. 2005] and at the 7th International Conference on Formal
+Engineering Methods [Abadi et al. 2005].
+M. Abadi and J. Ligatti participated in this work while at Microsoft Research, Silicon Valley.
+Authors’ addresses: M. Abadi, Computer Science Department, University of California, 1156 High
+Street, Santa Cruz, CA 95064, and Microsoft Corporation, 1065 La Avenida, Mountain View, CA
+94043; email: abadi@cs.ucsc.edu; M. Budiu and ´U. Erlingsson, Microsoft Corporation, 1065 La
+Avenida, Mountain View, CA 94043; email: {mbudiu,ulfar}@microsoft.com; J. Ligatti, Department
+of Computer Science and Engineering, University of South Florida, 4202 E Fowler Ave., ENB 118,
+Tampa, FL 33620; email: ligatti@cse.usf.edu.
+Permission to make digital or hard copies of part or all of this work for personal or classroom use
+is granted without fee provided that copies are not made or distributed for proﬁt or commercial
+advantage and that copies show this notice on the ﬁrst page or initial screen of a display along
+with the full citation. Copyrights for components of this work owned by others than ACM must be
+honored. Abstracting with credit is permitted. To copy otherwise, to republish, to post on servers,
+to redistribute to lists, or to use any component of this work in other works requires prior speciﬁc
+permission and/or a fee. Permissions may be requested from Publications Dept., ACM, Inc., 2 Penn
+Plaza, Suite 701, New York, NY 10121-0701 USA, fax +1 (212) 869-0481, or permissions@acm.org.
+C(cid:2) 2009 ACM 1094-9224/2009/10-ART4 $10.00
+DOI 10.1145/1609956.1609960 http://doi.acm.org/10.1145/1609956.1609960
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Publication date: October 2009.
+
+4:2
+
+•
+
+M. Abadi et al.
+
+ACM Reference Format:
+Abadi, M., Budiu, M., Erlingsson, ´U., Ligatti, J. 2009. Control-ﬂow integrity principles, implemen-
+tations, and applications. ACM Trans. Info. Syst. Sec. 13, 1, Article 4 (October 2009), 40 pages.
+DOI = 10.1145/1609956.1609960 http://doi.acm.org/10.1145/1609956.1609960
+
+1. INTRODUCTION
+
+Computers are often subject to external attacks that aim to control software
+behavior. Typically, such attacks arrive as data over a regular communication
+channel and, once resident in program memory, trigger pre-existing software
+ﬂaws. By exploiting such ﬂaws, the attacks can subvert execution and gain
+control over software behavior. For instance, a buffer overﬂow in an application
+may result in a call to a sensitive system function, possibly a function that the
+application was never intended to use. The combined effects of these attacks
+make them one of the most pressing challenges in computer security.
+
+In recent years, many ingenious vulnerability mitigations have been pro-
+posed for defending against these attacks; these include stack canaries [Cowan
+et al. 1998], runtime elimination of buffer overﬂows [Ruwase and Lam 2004],
+randomization and artiﬁcial heterogeneity [PaX Project 2004; Xu et al. 2003],
+and tainting of suspect data [Suh et al. 2004]. Some of these mitigations are
+widely used, while others may be impractical, for example, because they rely on
+hardware modiﬁcations or impose a high performance penalty. In any case, their
+security beneﬁts are open to debate: Mitigations are usually of limited scope,
+and attackers have found ways to circumvent each deployed mitigation mech-
+anism [Pincus and Baker 2004; Shacham et al. 2004; Wilander and Kamkar
+2003].
+
+The limitations of these mechanisms stem, in part, from the lack of a realistic
+attack model and the reliance on informal reasoning and hidden assumptions.
+In order to be trustworthy, mitigation techniques should—given the ingenuity
+of would-be attackers and the wealth of current and undiscovered software
+vulnerabilities—be simple to comprehend and to enforce, yet provide strong
+guarantees against powerful adversaries. On the other hand, in order to be
+deployable in practice, mitigation techniques should be applicable to existing
+code (preferably even to legacy binaries) and incur low overhead.
+
+This article describes and studies one mitigation technique, the enforcement
+of Control-Flow Integrity (CFI), that aims to meet these standards for trust-
+worthiness and deployability. The article introduces CFI enforcement, presents
+a formal analysis and an implementation for Windows on the x86 architecture,
+gives results from experiments, and suggests applications.
+
+The CFI security policy dictates that software execution must follow a path
+of a Control-Flow Graph (CFG) determined ahead of time. The CFG in question
+can be deﬁned by analysis—source-code analysis, binary analysis, or execution
+proﬁling. For our experiments, we focus on CFGs derived by a static binary
+analysis. CFGs can also be deﬁned by explicit security policies, for example,
+written as security automata [Schneider 2000].
+
+A security policy is of limited value without an attack model. In our design,
+CFI enforcement provides protection even against powerful adversaries that
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+Control-Flow Integrity
+
+•
+
+4:3
+
+have full control over the entire data memory of the executing program. This
+model of adversaries may seem rather pessimistic. On the other hand, it has
+a number of virtues. First, it is clear and amenable to formal deﬁnition and
+analysis. It also allows for the real possibility that buffer overﬂows or other
+vulnerabilities (e.g., Govindavajhala and Appel [2003]) would lead to arbitrary
+changes in data memory, even before control ﬂow is subverted. Finally, it applies
+even when an attacker is in active control of a module or thread within the same
+address space as the program being protected.
+
+Whereas CFI enforcement can potentially be done in several ways, we rely
+on a combination of lightweight static veriﬁcation and machine-code rewriting
+that instruments software with runtime checks. The runtime checks dynami-
+cally ensure that control ﬂow remains within a given CFG. Previous work has
+relied on similar instrumentation for other security policies (e.g., Erlingsson
+and Schneider [1999], Evans and Twyman [1999], and Bauer et al. [2005]).
+As we demonstrate, machine-code rewriting results in a practical implemen-
+tation of CFI enforcement. This implementation applies to existing user-level
+programs on commodity systems, and yields efﬁcient code even on irregular ar-
+chitectures with variable-length instruction encodings. Furthermore, although
+machine-code rewriting can be rather elaborate, it is simple to verify the proper
+use of instrumentation in order to ensure inlined CFI enforcement.
+
+CFI enforcement is effective against a wide range of common attacks, since
+abnormal control-ﬂow modiﬁcation is an essential step in many exploits—
+independently of whether buffer overﬂows and other vulnerabilities are being
+exploited [Pincus and Baker 2004; Wilander and Kamkar 2003]. We have ex-
+amined many concrete attacks and found that CFI enforcement prevents most
+of them. These include both classic, stack-based buffer-overﬂow attacks and
+newer, heap-based “jump-to-libc” attacks. They also include recently described
+“pointer subterfuge” attacks, which foil many previous mitigation techniques.
+Of course, CFI enforcement is not a panacea: exploits within the bounds of the
+allowed CFG (e.g., Chen et al. [2005]) are not prevented. These include, for ex-
+ample, certain exploits that rely on incorrect argument-string parsing to cause
+the improper launch of a dangerous executable.
+
+No matter how the CFG is deﬁned or how permissive it is, CFI can be used
+as a foundation for the enforcement of more sophisticated security policies,
+including those that prevent higher-level attacks. For example, CFI can pre-
+vent the circumvention of two well-known enforcement mechanisms, Inlined
+Reference Monitors (IRMs) and Software Fault Isolation (SFI) [Erlingsson and
+Schneider 2000, 1999; Wahbe et al. 1993]. In particular, CFI can help protect
+security-relevant information such as a shadow call stack [Frantzen and Shuey
+2001; Nebenzahl and Wool 2004; Prasad and Chiueh 2003], which can be used
+for placing tighter restrictions on control ﬂow. Further, CFI can serve as the
+basis of a generalized, efﬁcient variant of SFI that we call Software Memory
+Access Control (SMAC), which is embodied in an inlined reference monitor for
+access to memory regions. SMAC, in turn, can serve for eliminating some CFI
+assumptions.
+
+Concretely, we develop fast, scalable implementations of CFI. We focus on one
+that provides strong guarantees and applies to existing x86 Windows binaries.
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+4:4
+
+•
+
+M. Abadi et al.
+
+Its performance on popular programs, including the SPEC benchmark suite,
+gives evidence of its efﬁciency. Building on CFI, we develop an implementation
+of a protected user-level shadow call stack. To the best of our knowledge, this
+implementation is an order-of-magnitude faster than previous software imple-
+mentations with the same level of protection. Since SFI for x86 has been rela-
+tively slow and complex, we also examine the overhead of a simple CFI-based
+method for enforcing the standard SFI policy on x86; again, our measurements
+indicate an order-of-magnitude overhead reduction.
+
+We prove the correctness of inlined CFI enforcement for an abstract machine
+with a simpliﬁed instruction set. This formal treatment of inlined CFI enforce-
+ment contributes to assurance and served as a guide in our design. We also
+analyze a combination of CFI and SMAC, similarly.
+
+The remainder of this article is organized as follows. Section 2 discusses
+related work. Section 3 informally explains CFI and its inlined enforcement.
+Section 4 describes our main CFI implementation and gives performance re-
+sults. It also reports on our security-related experiments. Section 5 shows how
+additional security enforcement can be built on CFI; it includes a discussion
+of IRMs and three important examples: faster SFI, SMAC, and a protected
+shadow call stack. Section 6 presents our formal work. (The Appendix avail-
+abe in the ACM Digital Library contains the corresponding proofs.) Finally,
+Section 7 concludes.
+
+2. RELATED WORK
+
+Our work on CFI is related to many techniques that, either directly or indi-
+rectly, constrain control ﬂow. For the purposes of this section, we divide those
+techniques according to whether they aim to achieve security or fault-tolerance.
+
+2.1 CFI and Security
+
+Constraining control ﬂow for security purposes is not new. For example, com-
+puter hardware has long been able to prevent execution of data memory, and
+the latest x86 processors support this feature. At the software level, several
+existing mitigation techniques constrain control ﬂow in some way, for exam-
+ple, by checking stack integrity and validating function returns [Cowan et al.
+1998; Prasad and Chiueh 2003], by encrypting function pointers [Cowan et al.
+2003; Xu et al. 2003], or even by interpreting software using the techniques of
+dynamic machine-code translation [Kiriansky et al. 2002].
+
+Clearly, this a crowded, important research area (e.g., Avijit et al. [2004],
+Bhatkar et al. [2003], Brumley and Song [2004], Cowan et al. [2001], Crandall
+and Chong [2004], Frantzen and Shuey [2001], Kirovski and Drinic [2004],
+Larson and Austin [2003], Nebenzahl and Wool [2004], Necula et al. [2002],
+PaX Project [2004], Ruwase and Lam [2004], Suh et al. [2004], and Tuck et al.
+[2004]). Next, we elaborate on some of the pieces of work most closely related
+to ours. In short, we believe that the distinguishing features of CFI are its
+simplicity, its trustworthiness and amenability to formal analysis, its strong
+guarantees even in the presence of a powerful adversary with full control
+over data memory, and its deployability, efﬁciency, and scalability. Like many
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+Control-Flow Integrity
+
+•
+
+4:5
+
+language-based security techniques, but unlike certain systems for intrusion
+detection, CFI enforcement applies even to the inner workings of user-level
+programs (not just at the system call boundary).
+
+SFI and Inlined Reference Monitors.
+
+IRMs are a general technique for en-
+forcing ﬁne-grained security policies through inlined checks [Erlingsson and
+Schneider 2000, 1999]. SFI is an important, special IRM that performs dy-
+namic checks for the purposes of memory protection [Erlingsson and Schneider
+1999; McCamant and Morrisett 2005; Small 1997; Wahbe et al. 1993]. SFI and
+other IRMs operate by adding code for security checks into the programs whose
+behavior is the subject of security enforcement.
+
+IRM implementations must consider that a subject program may attempt
+to circumvent the added checks—for example, by jumping around them.
+As a result, IRM implementations typically impose restrictions on control
+ﬂow [McCamant and Morrisett 2005; Winwood and Chakravarty 2005]. The
+necessary restrictions are weaker than CFI.
+
+Those difﬁculties are compounded on hardware architectures that use
+variable-length sequences of opcode bytes for encoding machine-code instruc-
+tions. For example, on x86 Linux, the machine code for a system call is encoded
+using a 2-byte opcode sequence, CD 80, in hexadecimal, while the 5-byte opcode
+sequence 25 CD 80 00 00 corresponds to the arithmetic operation and eax, 80CDh.
+Therefore, on x86 Linux, if this particular and instruction is present in a pro-
+gram, then jumping to its second opcode byte is one way of performing a system
+call. Similarly, other x86 instructions, such as those that read or write memory,
+may be executed through jumps into the middle of opcode byte sequences.
+
+As a result, existing implementations of IRMs for the x86 architecture re-
+strict control ﬂow so that it can go only to the start of valid instructions
+of the subject programs. In particular, control ﬂow to the middle of check-
+ing sequences or directly to the instructions that those sequences protect is
+prohibited.
+
+The performance of IRMs has been problematic in large measure be-
+cause of the need for control-ﬂow checks, particularly on the x86 architecture
+[Erlingsson and Schneider 1999; McCamant and Morrisett 2005; Small 1997].
+CFI offers an alternative, attractive implementation strategy; its guarantees,
+while stronger than strictly necessary for IRMs, imply the required control-
+ﬂow properties, and thereby CFI can serve as a foundation for efﬁcient IRM
+implementation. We elaborate on some of these points in Section 5.
+
+Vulnerability Mitigation Techniques with Secrets. PointGuard [Cowan et al.
+2003] stores code addresses in an encrypted form in data memory. The intent is
+that even if attackers can change data memory, they cannot ensure that control
+ﬂows to a code address of their choice: For this, they would have to know the
+corresponding decryption key. Several other techniques [Bhatkar et al. 2003;
+Cowan et al. 1998; PaX Project 2004; Tuck et al. 2004; Xu et al. 2003] also rely
+on secret values that inﬂuence the semantics of pointer addresses stored in
+memory. For instance, PaX ASLR shufﬂes the virtual-address-space layout of
+a process at the time of its creation, using a random permutation derived from
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+4:6
+
+•
+
+M. Abadi et al.
+
+a per-process secret [PaX Project 2004]. Some of these vulnerability mitigation
+schemes, such as the PaX Linux kernel patch, may be applied even to unmod-
+iﬁed legacy binaries. Others can be more difﬁcult to adopt, for example, when
+they require complex source-code analysis.
+
+Unfortunately, the reliance on secret values represents a vulnerability be-
+cause the values may not remain secret. In practice, a lucky, knowledgeable,
+or determined attacker can defeat these schemes (see Shacham et al. [2004],
+Sovarel et al. [2005], and Tuck et al. [2004]).
+
+Secure Machine-Code Interpreters. Program Shepherding employs an efﬁ-
+cient machine-code interpreter for implementing a security enforcement mech-
+anism [Kiriansky et al. 2002], as does Strata [Scott and Davidson 2002]. The
+apparent complexity of these interpreters may affect their trustworthiness and
+complicate their adoption. Their performance overhead may be another obstacle
+to their use (see Section 4.2).
+
+On the other hand, a broad class of security policies can be implemented
+by a machine-code interpreter. Program Shepherding has been used, in par-
+ticular, for enforcing a policy that includes certain runtime restrictions on
+control ﬂow. That policy is not CFI, as we deﬁne it, but CFI could be en-
+forced by having the interpreter implement the new instructions presented in
+Section 3.1.
+
+Other Research on Intrusion Detection. CFI is also related to a line of re-
+search on intrusion detection where a security policy for a program is derived
+from an inspection of the program itself or its executions [Basu and Uppuluri
+2004; Feng et al. 2004; Feng et al. 2003; Forrest et al. 1996; Gifﬁn et al. 2004;
+Gopalakrishna et al. 2005; Lam and Chiueh 2004; Sekar et al. 2001; Wagner
+and Dean 2001; Wagner and Soto 2002]. This security policy may be enforced
+at runtime using an isolated operating system mechanism, which cannot be
+circumvented or subverted, and which disallows invalid behaviors. Unlike in
+our work, the behaviors in question are often limited to sequences of system
+calls or library calls. This limitation has been regarded as a troublesome issue
+(e.g., in Gopalakrishna et al. [2005]).
+
+In particular, Wagner and Dean [2001] describe an intrusion-detection tech-
+nique that relies on a program’s static CFG to achieve “a high degree of automa-
+tion, protection against a broad class of attacks based on corrupted code, and
+the elimination of false alarms” at the system-call level. Most recent work in
+this area aims to make the security policy more precise, reducing the number
+of false negatives, both by making use of runtime information about function
+calls and returns and also by operating at the level of library functions as well
+as that of system calls.
+
+The desired precision poses efﬁciency and security challenges. For instance,
+at the time of a system call, the information contained in the user-level call
+stack can enable context-sensitive policies and, therefore, can enhance preci-
+sion, but it is unreliable (as it is under program control), and maintaining a
+protected representation of the stack in the kernel is expensive. In this and
+other examples, there is a tension between efﬁciency and security.
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+Control-Flow Integrity
+
+•
+
+4:7
+
+CFI enforcement can be regarded as a ﬁne-grained intrusion-detection mech-
+anism based on a nondeterministic ﬁnite automaton. When CFI is coupled with
+a protected shadow call stack, the level of precision increases [Feng et al. 2004;
+Gifﬁn et al. 2004]. Like previous work, CFI enforcement has difﬁculty with
+data-driven impossible paths and mimicry attacks [Wagner and Soto 2002].
+CFI precision is also affected by the degree of fan-in/fan-out at choice points.
+(The literature contains several measurements of fan-in/fan-out in program
+code, which we do not repeat in this article.) However, these difﬁculties are re-
+duced because CFI restricts the behavior of every machine-code instruction in
+subject programs. For instance, CFI ensures that, in the context of an applica-
+tion or library function, a system call can happen only after proper argument
+validation, thus eliminating mimicry attacks that provide malicious arguments
+to the system call (see Gopalakrishna et al. [2005]).
+
+At the same time, CFI enforcement can be regarded as a basis for other
+intrusion-detection machinery. By using CFI and SMAC, one may be able
+to avoid modiﬁcations to the underlying operating system and the cost of
+operating-system interactions, while basically providing the same level of pro-
+tection to the intrusion-detection machinery.
+
+Language-Based Security. Virtually all high-level languages have execu-
+tion models that imply some properties about the expected control ﬂows. Even
+unsafe high-level languages are not meant to permit jumps into the mid-
+dle of a machine-code instruction. Safer high-level languages, such as Java
+and C#, provide stronger guarantees. Their type systems, which aim to en-
+sure memory safety, also constrain what call sequences are possible. Unfor-
+tunately, such guarantees hold only at the source level. Language implemen-
+tations may not enforce them, and native method implementations may not
+respect them. Furthermore, it is questionable whether every piece of soft-
+ware will be written or rewritten in these languages. For instance, media
+codecs, automatic memory management, and operating-system interrupt dis-
+patching typically rely on handwritten, optimized machine code; it seems un-
+likely that they will enjoy the full beneﬁts of high-level languages, even in new
+systems.
+
+Similar guarantees can be obtained at the assembly and binary levels
+through the use of proof-carrying code (PCC) [Necula 1997] or typed assembly
+language (TAL) [Morrisett et al. 1999]. Again, while PCC and TAL primarily
+aim to provide memory safety, they also impose static restrictions on control
+ﬂow. Their properties have often been analyzed formally. The analyses focus on
+a model in which data memory may be modiﬁed by the subject program, but
+they typically do not give guarantees if another entity or a ﬂaw may corrupt
+data memory (e.g., Govindavajhala and Appel [2003]).
+
+In the long term, CFI enforcement may have a narrower set of possible ben-
+eﬁts than the use of PCC and TAL. On the other hand, in many circumstances,
+CFI enforcement may be easier to adopt. CFI enforcement also addresses the
+need for mitigations to vulnerabilities in existing code. Finally, CFI enforce-
+ment is signiﬁcantly simpler (and, therefore, potentially more trustworthy)
+than many alternative, language-based techniques, such as TAL typechecking.
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+4:8
+
+•
+
+M. Abadi et al.
+
+2.2 CFI and Fault Tolerance
+
+Our work is also related to research on fault tolerance of computer systems
+against soft faults (single-event upsets). Most relevant are methods that at-
+tempt to discern program execution deviation from a prescribed static CFG
+solely through software-based methods (e.g., Oh et al. [2002], Reis et al. [2005],
+and Venkatasubramanian et al. [2003]). Those methods exhibit many similar-
+ities with CFI enforcement, but also signiﬁcant differences.
+
+The main differences stem from differences in attack and failure models. The
+fault-tolerance work is focused on one-time random bit ﬂipping in program state
+and, in particular, on such bit ﬂipping in registers; other memory is assumed to
+use error-correcting codes. CFI, on the other hand, is concerned with a persis-
+tent, adversarial attacker that can arbitrarily change data memory (in partic-
+ular, by exploiting program vulnerabilities), but makes certain assumptions on
+register contents. Most fault-tolerance work provides probabilistic guarantees,
+whereas CFI entails that even a motivated, powerful adversary can never exe-
+cute even one instruction outside the legal CFG. On the other hand, CFI does
+not aim to provide fault tolerance.
+
+The method of Oh et al. [2002] is most similar to our CFI instrumentation
+in how it restricts control ﬂow through inlined labels and checks. That method,
+like ours, encodes the CFG (or an approximation) by embedding a set of static,
+immediate bit patterns in the program code. However, in that method, the
+runtime checks are evaluated at the destinations of all branches and jumps,
+not at their sources. These checks are, therefore, ill suited for our purposes. For
+instance, they fail to prevent jumps into the middle of functions, in particular,
+jumps that may bypass security checks (such as access control checks). These
+details are consistent with the probabilistic failure model, but they would be
+unsatisfactory for security.
+
+3. INLINED CFI ENFORCEMENT
+
+As noted in the introduction, we rely on dynamic checks for enforcing CFI,
+and implement the checks by machine-code rewriting. We also rely on simple
+static inspection for verifying the correctness of this rewriting, as well for es-
+tablishing other CFI properties. This section describes the basics of inlined CFI
+enforcement and some of its details.
+
+Depending on the context, such as the operating system and software envi-
+ronment, some security enforcement mechanisms that look attractive may, in
+practice, be either difﬁcult to adopt or easy to circumvent. We, therefore, con-
+sider not only the principles, but also practical aspects of CFI enforcement, in
+this section and the rest of the article.
+
+3.1 Enforcing CFI by Instrumentation
+
+CFI requires that, during program execution, whenever a machine-code instruc-
+tion transfers control, it targets a valid destination, as determined by a CFG
+created ahead of time. Since most instructions target a constant destination,
+this requirement can usually be discharged statically. However, for computed
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+Control-Flow Integrity
+
+•
+
+4:9
+
+control-ﬂow transfers (those whose destination is determined at runtime) this
+requirement must be discharged with a dynamic check.
+
+Machine-code rewriting presents an apparently straightforward strategy for
+implementing dynamic checks. It is, however, not without technical wrinkles. In
+particular, a rewritten program no longer uses the same code memory, and all
+memory addresses in the program must be adjusted accordingly. Furthermore,
+changes like that of the memory layout may not be possible without poten-
+tially affecting the semantics of some unconventional programs. Modern tools
+for binary instrumentation address these and other wrinkles, often trading
+generality and simplicity for efﬁciency [Srivastava et al. 2001; Srivastava and
+Eustace 1994]. In particular, these tools exploit debug information in order to
+facilitate analysis and do not process stripped binaries (see Harris and Miller
+[2005]). As a result, machine-code rewriting is practical and dependable.
+
+It remains to design the dynamic checks. There are several possible strate-
+gies. For instance, CFI may be enforced by dynamic checks that compare the
+target address of each computed control-ﬂow transfer to a set of allowed des-
+tination addresses. Such a comparison may be performed by the machine-code
+equivalent of a switch statement over a set of constant addresses. Since the set
+of allowed destination addresses may be large, this na¨ıve strategy will lead to
+unacceptable overhead.
+
+Next, we explain our preferred alternatives for dynamic checks. Some of the
+initial explanations are deliberately simplistic, for the purposes of the exposi-
+tion, variants and elaborations appear later in the text. In particular, for these
+initial explanations, we rely on three new machine-code instructions, with an
+immediate operand ID: an effect-free label ID instruction; a call instruction
+call ID, DST that transfers control to the code at the address contained in reg-
+ister DST only if that code starts with label ID; and a corresponding return
+instruction ret ID. Such instructions could perhaps be added to common pro-
+cessors to form the basis for attractive hardware CFI implementations [Budiu
+et al. 2006]. However, it is unrealistic to expect the deployment of hardware
+CFI support in the near future. In the remainder of the article, we discuss only
+software CFI implementations. As we demonstrate, inlined CFI enforcement
+can be implemented in software on current processors, in particular on the x86
+processor, with only a modest overhead.
+
+CFI instrumentation modiﬁes—according to a given CFG—each source in-
+struction and each possible destination instruction of computed control-ﬂow
+transfers. Two destinations are equivalent when the CFG contains edges to
+each from the same set of sources. For the present purposes, let us assume that
+if the CFG contains edges to two destinations from a common source, then the
+destinations are equivalent; we reconsider this assumption in Section 3.4. At
+each destination, instrumentation inserts a bit pattern, or ID, that identiﬁes
+an equivalence class of destinations. Instrumentation also inserts, before each
+source, a dynamic check, or ID-check, that ensures that the runtime destination
+has the ID of the proper equivalence class.
+
+Figure 1 shows a C program fragment where the function sort2 calls a qsort-
+like function sort twice, ﬁrst with lt and then with gt as the pointer to the com-
+parison function. The right side of Figure 1 shows an outline of the machine-code
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+4:10
+
+•
+
+M. Abadi et al.
+
+Fig. 1. Example program fragment and an outline of its CFG and CFI instrumentation.
+
+blocks for these four functions and all CFG edges between them. In the ﬁgure,
+edges for direct calls are drawn as light, dotted arrows; edges from source in-
+structions are drawn as solid arrows, and return edges as dashed arrows. In
+this example, sort can return to two different places in sort2. Therefore, the
+CFI instrumentation includes two IDs in the body of sort2, and an ID-check
+when returning from sort, arbitrarily using 55 as the ID bit pattern. (Here, we
+do not specify to which of the two callsites sort must return; Section 5 shows
+how to guarantee that each return goes to the most recent callsite, by using a
+protected shadow call stack.) Similarly, because sort can call either lt or gt,
+both comparison functions start with the ID 17; and the call instruction, which
+uses a function pointer in register R, performs an ID-check for 17. Finally, the
+ID 23 identiﬁes the block that follows the comparison callsite in sort, so both
+comparison functions return with an ID-check for 23.
+
+This example exposes patterns that are typical when CFI instrumentation
+is applied to software compiled from higher-level programming languages. CFI
+instrumentation does not affect direct function calls: only indirect calls require
+an ID-check, and only functions called indirectly (such as virtual methods)
+require the addition of an ID. Function returns account for many ID-checks,
+and an ID must be inserted after each function callsite, whether that function
+is called indirectly or not. The remaining computed control ﬂow is typically a
+result of switch statements and exceptions, and in both cases an ID is needed
+at each possible destination and an ID-check at the point of dispatch.
+
+3.2 CFI Instrumentation Code
+
+Reﬁning the basic scheme for CFI instrumentation, we should choose speciﬁc
+machine-code sequences for ID-checks and IDs. The choice is far from trivial.
+Those code sequences should use instructions of the architecture of interest,
+and ideally they should be both correct and efﬁcient.
+
+Figures 2 and 3 show example x86 CFI instrumentation of ID-checks and
+IDs, respectively. The ﬁgures give two alternative forms of ID-checks and IDs,
+showing both their actual x86 opcode bytes and x86 assembly code equivalents.
+The ﬁgures use the 32-bit hexadecimal value 12345678 as the ID. The source
+(shown in Figure 2) is a computed jump instruction jmp ecx, whose destination
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+Control-Flow Integrity
+
+•
+
+4:11
+
+Fig. 2. Example CFI instrumentations of an x86 computed jump instruction.
+
+Fig. 3. Example CFI instrumentations of a valid destination for an x86 computed jump.
+
+(shown in Figure 3) may be a mov from the stack. Here, the destination is al-
+ready in ecx, so the ID-checks do not have to move it to a register—although,
+in general, ID-checks must do this in order to avoid a race condition (see Sec-
+tion 4.1). The code sequences for ID-checks overwrite the x86 processor ﬂags,
+and in (b), a register is assumed available for use; Section 4 explains why this
+behavior is reasonable.
+
+In alternative (a), the ID is inserted as data before the destination mov in-
+struction, and the ID-check modiﬁes the computed destination using a lea in-
+struction to skip over the four ID bytes. The ID-check directly compares the
+original destination with the ID value. Thus, the ID bit pattern is embedded
+within the ID-check cmp opcode bytes. As a result, in (a), an attacker that can
+somehow affect the value of the ecx register might be able to cause a jump to
+the jne instruction instead of the intended destination.
+
+Alternative (b) avoids the subtlety of (a) by using ID−1 as the constant in the
+ID-check and incrementing it to compute the ID at runtime. Also, alternative (b)
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+4:12
+
+•
+
+M. Abadi et al.
+
+does not modify the computed jump destination but, instead, effectively inserts
+label ID at the start of the destination—using a side-effect-free x86 prefetch
+instruction to synthesize the label ID instruction.
+
+Section 4 describes machine-code sequences that build on these two alterna-
+
+tives.
+
+3.3 Assumptions
+
+In our design, CFI enforcement provides protection even against powerful ad-
+versaries that control the data memory of the executing program. The machine-
+code instruction sequences that implement ID-checks and IDs do not rely on
+the integrity of data memory. It is, however, critical that three assumptions
+hold. These three assumptions are the following.
+
+UNQ. Unique IDs: After CFI instrumentation, the bit patterns chosen as
+IDs must not be present anywhere in the code memory except in IDs and ID-
+checks. This property is easily achieved by making the space of IDs large enough
+(say 32 bits, for software of reasonable size) and by choosing IDs so that they
+do not conﬂict with the opcode bytes in the rest of the software.
+
+NWC. Nonwritable Code: It must not be possible for the program to modify
+code memory at runtime. Otherwise, an attacker might be able to circumvent
+CFI, for example, by causing the overwriting of an ID-check. NWC is already
+true on most current systems, except during the loading of dynamic libraries
+and runtime code generation.
+
+NXD. Nonexecutable Data: It must not be possible for the program to exe-
+cute data as if it were code. Otherwise, an attacker could cause the execution
+of data that is labeled with the expected ID. NXD is supported in hardware
+on the latest x86 processors, and Windows XP SP2 uses this support to en-
+force the separation of code and data [Microsoft Corporation 2004]. NXD can
+also be implemented in software [PaX Project 2004]. By itself (without CFI),
+NXD thwarts some attacks, but not those that exploit pre-existing code, such
+as “jump-to-libc” attacks (see Section 4.3).
+
+Somewhat weaker assumptions may sometimes do. In particular, even with-
+out NXD, inlined CFI enforcement may be successful as long as the IDs are
+randomly chosen from a sufﬁciently large set; then, if attackers do not know
+the particular IDs chosen, ID-checks will probably fail whenever data execution
+is attempted. This “probabilistic” defense is similar to that provided by Stack-
+Guard and other mitigation mechanisms based on secrets [Cowan et al. 2003;
+Cowan et al. 1998; Xu et al. 2003]. Since a lucky, persistent, or knowledgeable
+attacker will still succeed [Shacham et al. 2004; Sovarel et al. 2005; Tuck et al.
+2004], we do not favor this CFI variant and do not discuss it further. We believe
+that CFI should be supported by either hardware or software NXD; Section 5
+shows how CFI enforcement can be integrated with one particular software
+implementation of NXD.
+
+The assumptions can be somewhat problematic in the presence of self-
+modifying code, runtime code generation, and the unanticipated dynamic
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+Control-Flow Integrity
+
+•
+
+4:13
+
+loading of code. Fortunately, most software is rather static—either statically
+linked or with a statically declared set of dynamic libraries. For example, al-
+though the Apache Web server is a complex, extensible software system, conﬁg-
+uration ﬁles bound the set of its loadable modules prior to the start of execution.
+Similarly, for the Outlook email client, the Windows registry bounds the set of
+loadable components. Nevertheless, we have considered expanding inlined CFI
+enforcement with the goal of handling runtime code generation and other dy-
+namic additions of code.
+
+The implementation of IDs and ID-checks relies on a few registers, and re-
+quires that the values contained in those registers are not subject to tampering.
+This requirement is compatible with kernel-based multithreading, since one
+program thread cannot affect the registers of other program threads. Further-
+more, this requirement is straightforwardly met as long as preemptive user-
+level context switching does not read those register values from data memory
+and as long as the program in question cannot make system calls that arbi-
+trarily change system state. This restriction on system calls is necessary for
+excluding system calls that make data memory executable—in contradiction
+with NXD—and that change code memory—in contradiction with NWC and
+possibly also in violation of UNQ.1
+
+In general, assumptions are often vulnerabilities. When assumptions are in-
+validated somehow, security guarantees are diminished or void. It is, therefore,
+important to justify assumptions (as we do for NXD, for instance) or, at the
+very least, to make them explicit, to the extent possible. Of course, we recog-
+nize that, in security, any set of assumptions is likely to be incomplete. We focus
+on the assumptions that we consider most relevant on the basis of analysis and
+past experience, but, for example, neglect the possibility that transient hard-
+ware faults might affect instruction semantics in arbitrary ways (e.g., Oh et al.
+[2002], Reis et al. [2005], and Venkatasubramanian et al. [2003]).
+
+3.4 On CFG Precision and Destination Equivalence
+
+Preferably, control-ﬂow enforcement should be as precise as possible. However,
+even the reliance of CFI on a ﬁnite CFG implies a lack of precision. In particular,
+a ﬁnite CFG does not capture the dynamic execution call stack; we address this
+limitation in Section 5.4. Furthermore, without some care, schemes based on
+IDs and ID-checks may be more permissive than necessary.
+
+Section 3.1 assumes that if the CFG contains edges to two destinations from
+a common source, then the destinations are equivalent. This assumption need
+not always hold. For instance, in a program compiled from a language with
+subtyping, one may have a type T and a supertype T (cid:3) that both implement a
+method toString; a toString invocation on T may have a single destination m,
+
+1Most software security enforcement mechanisms adopt restrictions of this sort even for single-
+threaded programs, since system calls that arbitrarily change system state invalidate many as-
+sumptions of those mechanisms, and can even turn off those mechanisms. Nevertheless, the re-
+strictions are usually left unstated because, in practice, they are difﬁcult to satisfy without support
+from the operating system. CFI makes it easier to enforce the restrictions by allowing system calls
+and their arguments to be constrained without any operating system modiﬁcation (see Section 5).
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+4:14
+
+•
+
+M. Abadi et al.
+
+while a toString invocation on T (cid:3) may have the destination m but also a second
+destination m(cid:3). In this case, m and m(cid:3) are not equivalent, but an imprecise CFI
+enforcement technique may allow control to ﬂow from a toString invocation on
+T to m(cid:3).
+
+One strategy for increasing precision is code duplication. For instance, two
+separate copies of the function strcpy can target two different destination sets
+when they return. In general, code duplication can be used for eliminating the
+possibility of overlapping but different destination sets. (Speciﬁcally, we can
+prove that a simple construction that splits CFG nodes into multiple nodes al-
+ways yields graphs in which overlapping destination sets are identical.) This
+approach, in the limit, amounts to complete function inlining, apart from re-
+cursive calls; it has been used in several intrusion detection implementations
+(e.g., Gopalakrishna et al. [2005]).
+
+Alternatively, reﬁning the instrumentation is also a good option for increas-
+ing precision. For example, more than one ID can be inserted at certain desti-
+nations, or ID-checks can sometimes compare against only certain bits of the
+destination IDs. We have implemented such a scheme as part of an exploration
+of architectural support for security [Budiu et al. 2006].
+
+Of course, the assumption of Section 3.1 can also be made true by adding
+edges to the CFG, thus losing precision. In practice, this alternative can often
+be satisfactory: Even a coarse CFI instrumentation with only one ID value—or
+with one ID value for the start of functions and another ID value for valid des-
+tinations for function returns—will yield signiﬁcant guarantees. For instance,
+that instrumentation will prevent jumps into the middle of functions, which
+are necessary for some exploits.
+
+3.5 Phases of Inlined CFI Enforcement
+
+Inlined CFI enforcement can proceed in several distinct phases. The bulk of
+the CFI instrumentation, along with its register liveness analysis and other
+optimizations, can be separated from the CFG analysis on which it depends,
+and from install-time adjustments and veriﬁcations.
+
+The ﬁrst phase, the construction of the CFGs used for CFI enforcement, may
+give rise to tasks that can range from program analysis to the speciﬁcation
+of security policies. Fortunately, a practical implementation may use standard
+control-ﬂow analysis techniques (e.g., Aho et al. [1985], Atkinson [2002], and
+Wagner and Dean [2001]), for instance, at compile time. Section 4 describes how
+our x86 implementation applies these techniques by analyzing binaries (rather
+than source code).
+
+After CFI instrumentation (perhaps at installation time), another mecha-
+nism can establish the UNQ assumption. Whenever software is installed or
+modiﬁed, IDs can be updated to remain unique, as is done with prebinding
+information in some operating systems [Apple Computer 2003].
+
+Finally (e.g., when a program is loaded into memory and assembled from
+components and libraries), a CFI veriﬁcation phase can statically validate di-
+rect jumps and similar instructions, the proper insertion of IDs and ID-checks,
+and the UNQ property. This last veriﬁcation step has the signiﬁcant beneﬁt of
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+Control-Flow Integrity
+
+•
+
+4:15
+
+making the trustworthiness of inlined CFI enforcement be independent of the
+complexity of the previous processing phases. The veriﬁcation can be seen as
+a special case of PCC proof checking, where the instrumentation obviates the
+need for explicit logical proofs. Only the veriﬁcation is required for establishing
+CFI; design or implementation ﬂaws in the instrumentation do not compromise
+security.
+
+4. A PRACTICAL CFI IMPLEMENTATION
+
+This section reports on our implementation of inlined CFI enforcement as well
+as on measurements and experiments.
+
+4.1 The Implementation
+
+We have implemented inlined CFI enforcement for Windows on the x86 archi-
+tecture. Our implementation relies on Vulcan [Srivastava et al. 2001], a mature,
+state-of-the-art instrumentation system for x86 binaries that requires neither
+recompilation nor source-code access. This system addresses the challenges of
+machine-code rewriting in a practical fashion—as evidenced by its regular ap-
+plication to software produced by Microsoft. Thereby, despite being only a pro-
+totype, our implementation of inlined CFI enforcement is both practical and
+realistic.
+
+Our implementation uses Vulcan for building a CFG of the program be-
+ing instrumented. This CFG construction correctly handles x86 instructions
+that perform computed control-ﬂow transfers—including function returns, calls
+through function pointers, and instructions emitted for switch statements and
+dynamic dispatch like that of C++ vtables. Our CFG is conservative in that
+each computed call instruction may go to any function whose address is taken;
+we discover those functions with a ﬂow-insensitive analysis of relocation entries
+in the binary. (Thus, our implementation can deal even with programs that per-
+sist function pointers in ﬁles but cannot deal with programs such as interactive
+debuggers that turn arbitrary strings into addresses.) Our implementation is
+simpliﬁed by certain Windows particulars: Threads are implemented by the
+kernel, there are no signals like those of Unix, and Windows binaries provide
+a “SafeSEH” static list of all possible runtime exception handlers. Other CFG
+intricacies, such as setjmp and longjmp, are addressed using techniques from
+the programming languages and the intrusion-detection literatures [Atkinson
+2002; Feng et al. 2003; Gopalakrishna et al. 2005; Wagner and Dean 2001].
+
+Figures 4 and 5 show how our CFI implementation rewrites the x86 machine
+code for an indirect function call and a corresponding function return, respec-
+tively. The destination of the call instruction is stored in memory at address
+ebx+8; the argument 10h makes the ret instruction also pop 16 bytes of pa-
+rameters off the stack. Next, we explain some of the details of the rewritten
+code. On x86, CFI instrumentation can implement IDs in various ways (e.g.,
+by successive opcodes that add and subtract the same constant). Our proto-
+type, like alternative (b) of Section 3.2, uses prefetch instructions for IDs. Our
+ID-checks, however, take after the other alternative of Section 3.2: a cmp in-
+struction directly compares against the destination ID bit pattern—and hence,
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+4:16
+
+•
+
+M. Abadi et al.
+
+Fig. 4. Our CFI implementation of a call through a function pointer.
+
+Fig. 5. Our CFI implementation of a function return.
+
+an inﬁnite loop of the ID-check opcode bytes 3E . . . D0 is possible. (We do not
+regard such loops as a serious failure of CFI, since an attacker that controls all
+of memory invariably has many ways of causing inﬁnite loops.) In order to avoid
+a time-of-check-to-time-of-use race condition [Bishop and Dilger 1996], source
+instructions where the destination address resides in data memory (such as
+ret) are changed to a jmp to an address in a register. Without this precaution,
+a destination address would be subject to corruption between the time of a suc-
+cessful ID-check and that of the corresponding computed control-ﬂow transfer,
+so control may ﬂow to a destination address other than the one that has been
+checked. If an ID-check fails, our implementation immediately aborts execution
+by using a Windows mechanism for reporting security violations.
+
+Our CFI instrumentation is crafted to allow low enforcement overheads for
+most programs. Because the IDs and ID-checks have the same locality proper-
+ties as executing code, they are not penalized by high memory latency. (They
+may, however, increase pressure on caches, especially when instruction and
+data caches are separate.) On the x86, the ID-check instrumentation can make
+use of the standard calling conventions for further performance gain: In almost
+all cases, the eax and ecx registers can be used directly at function calls and re-
+turns, respectively, and the x86 ﬂags do not have to be saved. During our exper-
+iments, we discovered only about a dozen functions—mostly handwritten code
+in standard libraries—where state (such as the x86 ﬂags) needs to be preserved.
+All CFI optimization, like the that described previously, must be done care-
+fully, since it can lead to a change in program semantics or to invalid CFI instru-
+mentation. Fortunately, the use of a ﬁnal veriﬁcation phase can ensure that the
+CFI guarantees will hold during execution, despite any errors in optimizations.
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+Control-Flow Integrity
+
+•
+
+4:17
+
+Fig. 6. Execution overhead of inlined CFI enforcement on SPEC2000 benchmarks.
+
+4.2 Measurements
+
+We measured the overhead of our inlined CFI enforcement on some of the com-
+mon SPEC computation benchmarks [Standard Performance Evaluation Cor-
+poration 2000]. We performed all the experiments in this article on Windows
+XP SP2 in “Safe Mode” (where most daemons and kernel modules are disabled).
+Our hardware was a Pentium 4 x86 processor at 1.8GHz with 512MB of RAM.
+The target programs were compiled with Microsoft Visual C++ 7.1 using full
+optimizations. For SPEC, the inputs were the complete reference datasets and
+the output was validated as the correct result. We report the average of three
+runs; measurement variance was negligible, with standard deviation of less
+than one percent.
+
+The CFG construction and CFI instrumentation of each binary took about 10
+seconds, with the size of the binary increasing by an average 8%. Figure 6 gives
+the normalized overhead of CFI enforcement, shown as an increase in the run-
+ning time of each CFI-instrumented benchmark relative to the running time of
+the original benchmark binaries. On average, the benchmarks took 16% longer
+to execute, with the measured overhead ranging from 0 to 45%. This overhead
+results from a number of factors, including increased cache pressure; the over-
+head is not simply correlated with the frequency of executed computed control-
+ﬂow transfers in these benchmarks (see Hennessy and Patterson [2006]).
+
+As shown in Figure 6, our prototype inlined CFI enforcement hardly affects
+the performance of some programs, but it can cause a substantial slowdown
+of other programs. Overall, the measured performance overhead seems tol-
+erable, even though we have not yet explored most of the optimizations pos-
+sible in x86 CFI instrumentation. Because of CFI veriﬁcation, such further
+optimization should reduce overhead without making CFI enforcement less
+trustworthy.
+
+Moreover, the performance overhead of CFI enforcement is competitive
+with—or even better than—the cost of most comparable techniques that aim
+to mitigate security vulnerabilities (e.g., Cowan et al. [2003], Kiriansky et al.
+[2002], and Ruwase and Lam [2004]). For instance, the overhead of Program
+Shepherding is more than 100% for the benchmark program crafty on Win-
+dows; the corresponding CFI enforcement overhead is 45%, and this is our
+highest measured overhead. Similarly, the overhead of Program Shepherding
+is more than 660% for gcc on Windows, and can be brought down to 35% only
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+4:18
+
+•
+
+M. Abadi et al.
+
+by exposing the security mechanism itself to attack; the corresponding CFI
+enforcement overhead is under 10%.
+
+Note that the SPEC benchmarks focus on CPU-intensive programs with in-
+teger arithmetic. CFI will cause relatively less overhead for I/O-driven server
+workloads. For example, one might expect to see an even smaller performance
+impact on FTP than on SPEC (as in Xu et al. [2002]).
+
+4.3 Security-Related Experiments
+
+It is difﬁcult to quantify the security beneﬁts of any given mitigation technology:
+the effects of unexploited vulnerabilities cannot be predicted, and real-world
+attacks—which tend to depend on particular system details—can be thwarted,
+without any security beneﬁts, by trivial changes to those details.
+
+Even so, in order to assess the effectiveness of CFI, we examined by hand
+some well-known security exploits (such as those of the Blaster and Slammer
+worms) as well as several recently reported vulnerabilities (such as the Win-
+dows ASN.1 and GDI+ JPEG ﬂaws). CFI would not have prevented Nimda and
+some similar exploits that rely on the incorrect parsing of input strings, such
+as URLs, to cause the improper launch of the cmd.exe shell or some other dan-
+gerous executable (see also Chen et al. [2005]). On the other hand, CFI would
+have prevented all the other exploits that we studied because, in one way or
+another, they all endeavored to deviate from the expected control ﬂow. Many ex-
+ploits performed a “jump-to-libc” control transfer from a program point where
+this jump was not expected. Often this invalid control transfer was attempted
+through heap overﬂows or some form of pointer subterfuge (of the kind recently
+described by Pincus and Baker [2004]).
+
+Pointer subterfuge relies on modiﬁcations to data memory and can possibly
+result in arbitrary further modiﬁcations to data memory. Hence, thwarting
+pointer subterfuge calls for techniques that—like ours—afford protection even
+when attackers are in full control of data memory.
+
+As a concrete example, let us consider the published attack on the GDI+
+JPEG ﬂaw in Windows [Florio 2004]. This attack starts by causing a memory
+corruption, overwriting a global variable that holds a C++ object pointer. When
+this pointer is later used for calling a virtual destructor, the attacker has the
+possibility of executing code of their choice. A CFI ID-check at this callsite can
+prevent this exploit, for instance by restricting valid destinations to the C++
+virtual destructor methods of the GDI+ library.
+
+As another concrete example that illustrates the beneﬁts of CFI, we discuss
+the following C function, which is intended to return the median value of an
+array of integers:
+
+int median( int* data, int len, void* cmp )
+{
+
+// must have 0 < len <= MAX_LEN
+
+int tmp[MAX_LEN];
+
+memcpy( tmp, data, len*sizeof(int) );
+qsort( tmp, len, sizeof(int), cmp );
+return tmp[len/2];
+
+}
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+Control-Flow Integrity
+
+•
+
+4:19
+
+Fig. 7. Fragments of machine-code for the median example.
+
+This code is vulnerable and can be exploited by an attacker that controls the in-
+puts even on systems that use deployed mitigation techniques such as stack ca-
+naries and support for nonexecutable data. Speciﬁcally, we have constructed ac-
+tual exploits for this vulnerability that work even on Windows XP SP2 with x86
+hardware NXD support and with the Windows analogue of StackGuard [Cowan
+et al. 1998]. One exploit is based on a traditional stack-based buffer overﬂow;
+others work via C++ vtables and the heap. CFI enforcement thwarts all these
+exploits.
+
+Figure 7 shows the original, vulnerable machine code relevant to the stack-
+based exploit. This exploit is enabled when a buffer overﬂow overwrites the
+comparison-function pointer cmp before it is passed to qsort. The exploit is
+triggered when qsort tries to call the corrupted argument cmp, thereby trans-
+ferring control to an instruction sequence found in the middle of an existing
+function (labeled X in Figure 7). Executing this instruction sequence sets the
+stack pointer esp to the address of data chosen by the attacker and uses that
+data in a computed control-ﬂow transfer (a return). The exploit subsequently
+proceeds through the unwinding of the stack, which holds return addresses and
+other data chosen by the attacker. As each stack frame is popped, the return
+instruction transfers control to the start of a particular, existing library func-
+tion. This sequence of library-code invocations creates a new, writable page of
+executable memory, writes code of the attacker’s choice to that page, and trans-
+fers control to that code. As a result, the attacker gains full control over the
+system.
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+4:20
+
+•
+
+M. Abadi et al.
+
+Figure 7 also shows the CFI instrumentation of qsort. As shown in the
+ﬁgure, the instrumentation includes IDs at return points and ID-checks before
+computed call instructions, but not before direct calls. (Although not shown
+in the ﬁgure, the instrumentation also includes IDs at the start of functions
+whose address is taken, such as the intended comparison function.) With CFI,
+the defect in the median function does not enable exploits. CFI forbids invalid
+control transfers into the middle of functions (as well as returns to the start
+of functions), and it, therefore, prevents the necessary ﬁrst step of the exploits
+and would also prevent subsequent steps. This protection is not dependent on
+how closely the CFI runtime guarantees correspond to a precise CFG of the
+program; even a coarse CFG has the desired effect.
+
+For a ﬁnal set of experiments, we ported to Windows a suite of 18 tests for dy-
+namic buffer-overﬂow prevention developed by Wilander and Kamkar [2003].
+(Wilander and Kamkar were unable to provide us with the source code for two
+of the 20 tests from their study.) The tests in the original suite concern whether
+attackers could directly execute shellcode of their choosing. We extended the
+tests to consider also “jump-to-libc” and pointer subterfuge attacks. We com-
+puted CFGs for these tests and applied our CFI instrumentation. With CFI
+enforcement, none of the exploits in this test suite were successful because they
+attempted to deviate from the corresponding CFGs. This result is encouraging,
+especially since other mitigation techniques have failed these tests [Wilander
+and Kamkar 2003].
+
+5. BUILDING ON CFI
+
+CFI ensures that runtime execution proceeds along a given CFG, guarantee-
+ing, for instance, that the execution of a typical function always starts at the
+beginning and proceeds from beginning to end. Thereby, CFI can increase the
+reliability of any CFG-based technique (e.g., strengthening previous techniques
+against buffer overﬂows and for intrusion detection [Larochelle and Evans
+2001; Wagner and Dean 2001]).
+
+This section describes other applications of CFI, as a foundation for inlined
+reference monitors (IRMs), for SFI in particular, and for software memory ac-
+cess control (SMAC), which we introduce here. It also shows how to tighten CFI
+enforcement by relying on either SMAC or standard x86 hardware support. A
+follow-up article [Erlingsson et al. 2006] describes a comprehensive protection
+system, named XFI, based on the material in this section.
+
+5.1 CFI as a Foundation for IRMs
+
+IRMs enforce security policies by inserting into subject programs the code
+for validity checks and also any additional state that is needed for enforce-
+ment [Erlingsson and Schneider 2000]. IRMs require that the subject program
+can neither circumvent the inserted validity checks nor subvert the added state.
+By constraining the CFG enforced by CFI, the ﬁrst of these requirements is eas-
+ily satisﬁed. Further, SMAC (discussed later in the text) supports isolated data
+memory regions in which the added IRM state can be safely kept. Thus, CFI
+and SMAC greatly facilitate the implementation of IRMs.
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+Control-Flow Integrity
+
+•
+
+4:21
+
+Fig. 8. Leveraging CFI for optimizations: hoisting an SFI checkout of a loop.
+
+In particular, CFI can contribute to the IRM enforcement of security policies
+that restrict a program’s use of the underlying operating system (for instance,
+preventing ﬁles with some ﬁlenames from being written) [Provos 2003]. Such
+policies are often necessary; many of their existing implementations modify
+operating systems, something that CFI enables us to avoid. With CFI, it is easy
+to enumerate those points in a program where system calls can be made. At
+each such point, an IRM validity check can be inserted and CFI can ensure that
+the check cannot be circumvented.
+
+5.2 Faster SFI
+
+Software Fault Isolation (SFI) is one particular type of IRM designed to emulate
+traditional memory protection. In SFI, a code is inserted at each machine-code
+instruction that accesses memory to ensure that the target memory address
+lies within a certain range [Erlingsson and Schneider 1999; McCamant and
+Morrisett 2005; Small 1997; Wahbe et al. 1993].
+
+Much as in Section 5.1, CFI makes SFI instrumentation noncircumventable.
+CFI can also reduce SFI overhead. For instance, the guarantees about control
+ﬂow remove the need to check memory addresses in local variables repeatedly.
+Figure 8 demonstrates one such optimization. The ﬁgure shows a C function
+that sums the contents of an array, and the ﬁrst two basic blocks of the x86
+machine code that a compiler might emit for this function. (The start of the
+ﬁrst basic block is elided.) The machine code includes an and instruction that
+masks off the top bits from the base address of the array, constraining the array
+to reside at an address whose top 8 bits are either 00h or 20h. As long as the
+low memory (whose addresses start with 00h) is inaccessible, this use of an and
+instruction can establish several disjoint, isolated memory regions, as demon-
+strated in PittSFIeld, a recent, efﬁcient x86 SFI implementation [McCamant
+and Morrisett 2005].
+
+The SFI literature is full of other optimizations that simplify the inserted
+checks. For example, checks can often be eliminated when memory is accessed
+through a register plus a small constant offset, as long as inaccessible “guard
+pages” are placed before and after permitted memory ranges. This optimiza-
+tion is especially useful for accesses to local, stack variables, such as reading
+the value at esp+8 in Figure 8. However, the weak control-ﬂow guarantees of
+past SFI implementations make it difﬁcult to reason about program behavior
+and, partly as a result, past optimizations have sometimes led to vulnerabili-
+ties [Erlingsson and Schneider 1999; McCamant and Morrisett 2005].
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+4:22
+
+•
+
+M. Abadi et al.
+
+CFI makes optimizations more robust and enables many new ones. For the
+code in Figure 8, CFI allows the and instruction to be hoisted out of the loop;
+thus, at runtime, a single masking operation sufﬁces for checking all memory
+accesses into the array. Past implementations of SFI require a masking oper-
+ation to accompany each execution of the add instruction because a computed
+jump might result in that instruction executing with arbitrary values in regis-
+ters esi and ecx. CFI precludes such computed jumps, and with CFI, it is easy
+to see that loop execution does not change esi and increments ecx from a base
+of zero.
+
+These optimizations can result in a striking overhead reduction. The SFI lit-
+erature includes measurements of three systems for x86: Vino’s MiSFIT [Small
+1997], x86 SASI [Erlingsson and Schneider 1999], and PittSFIeld [McCamant
+and Morrisett 2005]. For comparison, we applied CFI and SFI, with the opti-
+mizations of Figure 8, to two benchmark programs, hotlist and the C refer-
+ence implementation of MD5. The hotlist benchmark searches a linked list
+of integers for a particular value [Small 1997]. For hotlist, MiSFIT and SASI
+produce 140% and 260% overheads, respectively, when both memory reads and
+writes are restricted. Our corresponding measurement shows only 22% over-
+head. For MD5, the reported performance overheads for PittSFIeld and MiSFIT
+range from 23% to 50% [McCamant and Morrisett 2005; Small 1997]. Our cor-
+responding measurement shows only 4.7% overhead.
+
+For this preliminary investigation of SFI, we performed some of the machine-
+code rewriting by hand on the two benchmark programs. As is common in previ-
+ous work on SFI, we also made several simplifying assumptions about memory
+layouts, for example, that low memory is inaccessible. In many existing systems,
+those assumptions cannot be fully satisﬁed. For useful, realistic memory protec-
+tion, the rewriting process should be fully automated, and those assumptions
+should be removed. The SFI policy should also be revisited. We have addressed
+these concerns in the XFI protection system [Erlingsson et al. 2006].
+
+5.3 SMAC: Generalized SFI
+
+SMAC is an extension of SFI that allows different access checks to be inserted at
+different instructions in the program being constrained. Therefore, SMAC can
+enforce policies other than those of traditional memory protection. In particular,
+SMAC can create isolated data memory regions that are accessible from only
+speciﬁc pieces of program code, for instance, from a library function or even indi-
+vidual instructions. Thus, SMAC can be used to implement a security-relevant
+state for IRMs that cannot be subverted. For instance, the names of ﬁles about
+to be opened can ﬁrst be copied to memory only accessible from the ﬁle-open
+function fopen, and then checked against a security policy.
+
+CFI can help with SMAC optimizations, much as it does for SFI optimiza-
+tions; conversely, SMAC can help in eliminating CFI assumptions. SMAC can
+remove the need for NWC, by disallowing writes to certain memory addresses,
+and for NXD, by preventing control ﬂow outside those addresses. This synergy
+between CFI and SMAC is not a circular-reasoning fallacy, as we demonstrate
+in the formal treatment of CFI with SMAC (see Section 6.5).
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+Control-Flow Integrity
+
+•
+
+4:23
+
+Fig. 9.
+
+Instrumentation of x86 call and ret, with CFI and SMAC.
+
+Figure 9 shows SMAC instrumentation that can guarantee that only code is
+executed. As shown in Figure 8, an and instruction masks off the top bits of the
+destination addresses of computed x86 function calls and returns. Thus, code
+memory is restricted to addresses whose top eight bits are 40h (provided that
+addresses that start with 00h are invalid). To ensure NWC and NXD for simple
+regions of code, stack, and data, the SMAC checks can be as straightforward as
+this single and instruction.
+
+Alternatively, the SMAC checks might embody elaborate policies and allow
+arbitrary layouts of data and code memory regions, although the code for such
+checks is likely to be more complex and less efﬁcient than that of Figure 9.
+In this article, since it sufﬁces for our immediate purposes, we follow the SFI
+literature and focus on coarser-grained memory protection.
+
+5.4 A Protected Shadow Call Stack
+
+Because CFI concerns a ﬁnite, static CFG, it cannot ensure that a function call
+returns to the callsite most recently used for invoking the function. Comple-
+menting CFI with the runtime call stack (see Chiueh and Hsu [2001], Frantzen
+and Shuey [2001], Gifﬁn et al. [2002, 2004], Nebenzahl and Wool [2004], and
+Prasad and Chiueh [2003]) can guarantee this property and increase the preci-
+sion of CFI enforcement. However, if CFI is to rely on runtime information such
+as a call stack, the information should not be maintained in unprotected mem-
+ory, as the ordinary call stack usually is, since the attacker may corrupt or con-
+trol unprotected memory. Therefore, a protected shadow call stack is required.
+The assumption that attackers cannot modify this stack directly is necessary,
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+4:24
+
+•
+
+M. Abadi et al.
+
+but not sufﬁcient. It is also crucial to guard the stack against corruption that
+may result from program execution.
+
+One possible strategy for implementing a protected shadow call stack em-
+ploys CFI and SMAC. Speciﬁcally, the shadow call stack may be maintained in
+a memory region whose addresses start with a speciﬁc preﬁx (e.g., 10h) and pro-
+tected by SMAC checks such as those of Section 5.3. Static veriﬁcation can then
+ensure that only SMAC instrumentation code at call and return instructions
+can modify this memory region and only by correctly pushing and popping the
+correct values.
+
+In this section, we focus on an alternative implementation strategy. The
+resulting implementation is even simpler and more efﬁcient than one that
+employs SMAC. It leverages the CFI guarantees and standard x86 hardware
+support. Speciﬁcally, we maintain the shadow call stack in an isolated x86
+segment.2 With CFI, static veriﬁcation can ensure that a particular segment
+register, or segment selector, is used properly by the instrumentation code for
+call and return instructions, and that only this instrumentation code accesses
+the corresponding segment. Without CFI, on the other hand, it is extremely
+difﬁcult to trust the use of segments in an x86 machine-code sequence of non-
+trivial size. For instance, the opcodes for loading an improper segment selector
+might be found within basic blocks in system library code or even within the
+opcodes of a long, multibyte instruction; without CFI, an attacker might be able
+to direct execution to those places.
+
+Figure 10 shows how we use segments in our instrumentation. The segment
+register gs always points to the memory segment that holds the shadow call
+stack and that has been created to be isolated and disjoint from other acces-
+sible memory segments. On Windows, gs is unused in application code; there-
+fore, without limitation, CFI veriﬁcation can statically preclude its use outside
+this instrumentation code. As shown in the ﬁgure, the instrumentation code
+maintains (in memory location gs:[0h]) an offset into this segment that al-
+ways points to the top of the stack. The use of the protected shadow call stack
+implies that each return goes to the correct destination, so no ID-checks are
+required on returns in this instrumentation code.
+
+The isolated memory segment for the shadow call stack can be created by
+user-mode application code, as long as this activity happens before all other
+code executes, and only this code loads new selectors into segment registers.
+For each thread of execution, this initial code can truncate the existing code and
+data segments and specify that the new, isolated segment lies within the freed-
+up address region. CFI can guarantee that the machine code for this set-up
+activity will remain inaccessible once it has executed.
+
+2The x86 architecture allows multiple segments to exist simultaneously within an application. A
+segment is a speciﬁed region of memory, named using an ordinal selector. A segment is adopted
+by loading its ordinal into a segment register; there are six such registers, of which some are
+rarely, if ever, used in modern application code. All memory accesses are performed relative to a
+segment speciﬁed by a segment register; the instructions determine which segment register is to be
+used, either implicitly or explicitly. On most popular operating systems, user-level code can specify
+memory regions for its own local segments, which are then context-switched with the application.
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+Control-Flow Integrity
+
+•
+
+4:25
+
+Fig. 10.
+
+Instrumentation of x86 call and ret, with CFI and a protected shadow call stack.
+
+Fig. 11. Execution overhead of inlined CFI enforcement with a protected shadow call stack on
+SPEC2000 benchmarks.
+
+Alternatively, the isolated memory segment might be created by the oper-
+ating system. Support from the operating system could provide other beneﬁts,
+such as reduced resource consumption by fast detection of overﬂows in the
+shadow call stack (e.g., using “guard pages”) and dynamic increases in the seg-
+ment size. We do not assume this support from the operating system, as it is
+not standard at present. We depend only on current Windows features.
+
+We have implemented a protected shadow call stack for Windows on the x86
+architecture, relying on segments and CFI, as outlined previously. Figure 11
+shows detailed performance measurements for the SPEC benchmarks. We ob-
+served only a modest performance overhead for our CFI-protected shadow call
+stack instrumentation: on average 21%, with 5% for gzip and 11% for gcc. The
+overhead includes that of CFI enforcement without the unnecessary ID-checks
+on returns. These measurements are consistent with the overhead reported
+in the literature for unprotected shadow call stacks (whose integrity could be
+subverted by attackers) [Prasad and Chiueh 2003]. In contrast, the overhead
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+4:26
+
+•
+
+M. Abadi et al.
+
+reported in the literature for protected shadow call stacks ranges from 729%
+(for gzip) to 1,900% (for gcc) [Chiueh and Hsu 2001; Gifﬁn et al. 2002]. While
+the dramatic improvement that we obtain is partly due to the use of segments,
+this use of segments is possible only because of CFI.
+
+Once we have a protected shadow call stack, further restrictions on control
+ﬂow become possible. For example, the control-ﬂow policy could require that ev-
+ery call from a certain function g to another function h be immediately preceded
+by a call from a third function f to g. (Analogous restrictions often appear in the
+literature on intrusion detection.) Even further restrictions become possible if
+we keep a protected computation history that records all control transfers. For
+example, the control-ﬂow policy could then require that a certain function f
+is called at most as often as another function g. Such restrictions may some-
+times be desirable; for instance, they might prevent some “confused deputy”
+attacks [Hardy 1988]. On the other hand, we believe that even the simplest
+kind of CFI enforcement is quite effective at thwarting external attacks that
+aim to control software behavior.
+
+6. FORMAL STUDY
+
+In this section, we present our formal study of CFI. We view this study as
+central to our work, as a major difference with literature on previous mitigation
+tools, and as an important similarity with research on type-safe languages. We
+have found it helpful for clarifying hypotheses and guarantees. We have also
+found it helpful as a guide: In our research, we rejected several techniques that
+were based on unclear assumptions or that would have provided hard-to-deﬁne
+protections.
+
+This section begins with a high-level overview of our formal models and
+results (Section 6.1). This overview should be sufﬁcient for casual readers.
+Sections 6.2 and 6.3 give details of our models of programs and attackers.
+Section 6.4 concerns CFI, and Section 6.5 further considers CFI with SMAC.
+The Appendix availabe in the ACM Digital Library contains the corresponding
+proofs.
+
+6.1 Overview
+
+Our formal study includes a semantics for programs, deﬁnitions for program
+instrumentation, and results about the behavior of instrumented programs.
+The semantics allows for the possibility that an attacker controls data memory.
+The program instrumentation has two variants, with and without SMAC; the
+latter addresses a machine model with weaker assumptions. In this section, we
+focus on the variant without SMAC, except where otherwise noted. Our main
+theorems establish that CFI holds for instrumented programs.
+
+The machine model and the programs that we employ are typical of research
+on the principles of programming languages. They enable us to consider CFI but
+exclude virtual memory, dynamic linking, threading, and other sophisticated
+features found in actual systems. In the machine model, an execution state
+consists of a code memory Mc, a data memory Md , an assignment of values
+to registers R, and a program counter pc. Here, Mc and Md map addresses
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+Control-Flow Integrity
+
+•
+
+4:27
+
+to words, R maps register numbers to words, and pc is a word. Essentially,
+our language is a minor variant of that of Hamid et al. [2002]. We add only
+an instruction in which an immediate value can be embedded as a label and
+which behaves like a no-op. It is directly analogous to the label ID instruction
+of Section 3.1.
+
+We give a formal operational semantics for the instructions of our language.
+For each of the instructions, the semantics says how the instruction affects
+memory, the registers, and the program counter. For example, for the instruction
+add rd , rs, rt, the semantics says:
+
+If Mc(pc) contains the encoding of add rd , rs, rt and the current state
+has code memory Mc, data memory Md , program counter value pc,
+and register values R, and if pc + 1 is within the domain of Mc, then
+in the next state the code memory and data memory are still Mc and
+Md , respectively, pc is incremented, and R is updated so that it maps
+rd to R(rs) + R(rt).
+
+We consider SMAC with a variant of these semantics that includes fewer built-
+in checks. In the example of the add rd , rs, rt instruction, the variant does not
+include the precondition that pc + 1 is within the domain of Mc. In other words,
+the machine model allows the possibility that pc points outside code memory,
+and the instrumentation aims to ensure that this possibility is harmless.
+
+We depart signiﬁcantly from the work of Hamid et al. [2002] and other previ-
+ous work by including a representation of the attacker in our model. Despite its
+simplicity, we regard this departure as one of our main formal contributions.
+Since the attacker that we have in mind is quite powerful, one might imag-
+ine that it could be difﬁcult to capture all its capabilities. Fortunately, we can
+adopt an economical representation of the attacker. This representation con-
+sists in introducing one more rule into our operational semantics. The new rule
+expresses attacker steps and says that the attacker may modify data memory
+and most registers at any time. It excludes the small number of distinguished
+registers on which the instrumentation relies; it also excludes code memory,
+consistently with our assumption NWC.
+
+As usual in programming language theory, the operational semantics de-
+scribes state transitions by precise rules. For the instruction add rd , rs, rt, for
+example, we have that
+
+(Mc|Md , R, pc) →n (Mc|Md , R{rd (cid:5)→ R(rs) + R(rt)}, pc + 1),
+when Mc(pc) holds add rd , rs, rt and pc + 1 is in the domain of Mc. The relation
+→n is a binary relation on states that expresses normal execution steps. For
+the attacker, we have a rule that enables the following transitions, for all Mc,
+Md , Md
+
+(cid:3), R, and pc:
+
+(Mc|Md , R, pc) →a (Mc|Md
+
+(cid:3), R, pc).
+
+(cid:3) is the arbitrary new
+The relation →a is a binary relation on states, and Md
+value of the data memory. We do not show the modiﬁcations to registers, for
+simplicity—our actual rule is more general in this respect. The next-state re-
+lation → is the union of →n and →a.
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+4:28
+
+•
+
+M. Abadi et al.
+
+In our formal study, instrumentation is treated as a series of precise checks
+on programs. The checks capture the conditions that well-instrumented code
+should satisfy and do not address how the instrumentation happens. Only the
+former concern is directly relevant to security. We write I (Mc) when code mem-
+ory Mc is well instrumented according to our criteria. These criteria include,
+for example, that every computed jump instruction is preceded by a particular
+sequence of instructions, which depends on a given CFG. When we consider
+SMAC, we also require that every memory operation is preceded by a particu-
+lar sequence of instructions. Those sequences are analogous to the ones used
+in our actual implementation and described in detail in this article. There are,
+however, differences in speciﬁcs, largely because of the differences between the
+simple machine model of our formal study and the x86 architecture.
+
+With these deﬁnitions, we obtain formal results about our instrumentation
+methods. Those results express the integrity of control ﬂow despite memory
+modiﬁcations by an attacker. Our main theorems say that every execution step
+of an instrumented program is either an attack step in which the program
+counter does not change or a normal step to a state with a valid successor
+program counter. That is:
+
+THEOREM. Let S0 be a state with code memory Mc, such that I (Mc) and pc = 0,
+and let S1, . . . , Sn be states, such that S0 → S1 → · · · → Sn. Then, for all
+i ∈ 0..(n − 1), either Si →a Si+1 or the pc at Si+1 is one of the allowed successors
+for the pc at Si according to the given CFG.
+
+Thus, despite attack steps, the program counter always follows the CFG.
+Although this theorem is fairly easy to state, it has strong consequences.
+In particular, it implies that the attacker cannot cause the execution of code
+that would appear unreachable according to the CFG. For example, if a certain
+libc routine should not be reachable, then executing the code memory will
+never result in running that routine. Thus, “jump-to-libc” attacks that target
+dangerous routines (such as system in Unix and ShellExecute in Windows) can
+be effectively thwarted.
+
+We have yet to pursue a similar formal study for the x86 architecture.
+Such a study may well be viable (as suggested by recent work [McCamant and
+Morrisett 2005]), but it may produce diminishing returns, and it would be ardu-
+ous, not least because of the current absence of a complete formal speciﬁcation
+for the x86 architecture.
+
+6.2 The Formal Setting: Programs and their Semantics
+
+Next, we deﬁne the setting for our formal work.
+
+6.2.1 Machine Model. For our machine model, we deﬁne words, memories,
+
+register ﬁles, and states as follows:
+
+Word = {0, 1, . . . }
+Mem = Word → Word
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+Control-Flow Integrity
+
+•
+
+4:29
+
+Fig. 12.
+
+Instructions.
+
+Regnum = {0, 1, . . . , 31}
+
+Regﬁle = Regnum → Word
+
+State = Mem × Regﬁle × Word.
+
+We often adopt the notations w and pc for elements of Word, and M , R, and
+S for elements of Mem, Regﬁle, and State, respectively. When S is a state, we
+may write S.M , S.R, and S.pc for the Mem component, the Regﬁle component,
+and the pc in S, respectively.
+
+We further distinguish between code memory (Mc) and data memory (Md ),
+so we split memories into two functions with disjoint domains, each of them con-
+tiguous. We assume that a statically deﬁned program that comprises n > 0 in-
+structions always occupies memory locations 0 to n−1, with the ﬁrst instruction
+of the program located at address 0. When we split a memory M into Mc and Md ,
+we write M = Mc|Md , provided Mc contains n > 0 instructions and the follow-
+ing constraints hold: dom(Mc) = {0..(n−1)} and dom(Md ) = dom(M )−dom(Mc)
+and Mc(a) = M (a) for all a ∈ dom(Mc) and Md (a) = M (a) for all a ∈
+dom(Md ). We consider only states whose memory is partitioned in this way.
+We write S.Mc to indicate the code memory of state S and S.Md for the data
+memory.
+
+Similarly, we split register ﬁles into distinguished and general registers.
+When we split R into R0−2 and R3−31, we write R = R0−2|R3−31, provided the
+following constraints hold: dom(R0−2) = {r0, r1, r2} and dom(R3−31) = {r3..r31},
+and R0−2(r) = R(r) for all r ∈ dom(R0−2) and R3−31(r) = R(r) for all r ∈
+dom(R3−31). We distinguish the registers r0, r1, and r2 because we assume that
+they are used only in CFI enforcement code.
+
+6.2.2 Instructions. Our language is that of Hamid et al. [2002] plus a label
+instruction in which an immediate value can be embedded and which behaves
+like a no-op. The set of instructions is given in Figure 12. In the ﬁgure, w is
+a word and rs, rt, and rd are registers. Thus, instructions may contain words.
+Like Hamid et al. [2002], we omit the routine details of instruction storage and
+decoding. We assume a function Dc : Word → Instr that decodes words into
+instructions.
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+4:30
+
+•
+
+M. Abadi et al.
+
+Fig. 13. Normal steps.
+
+Fig. 14. Attacker steps.
+
+6.2.3 A Semantics of Programs under Attack.
+
+In this section, we give a
+ﬁrst semantics for instructions. Figures 13 and 14 deﬁne two binary relations
+on states →n and →a.
+
+—The relation →n models normal small steps of execution, that is, those steps
+that may occur in the absence of an attacker. This relation is deliberately
+incomplete: Many states are “stuck,” including those where Dc (Mc(pc)) =
+illegal.
+
+—The relation →a models attack steps. In such a step, an attacker may uncon-
+ditionally and arbitrarily perturb data memory and nondistinguished regis-
+ters. For example, the attacker may modify a part of memory to contain a
+bit pattern that appears elsewhere in memory. Thus, intuitively, the attacker
+can read all of memory.
+An attack step is quite similar to the possible effect of a computation step in
+another execution thread (which our model does not represent). In particular,
+another thread can access all of memory and arbitrarily modify data memory.
+Moreover, registers are speciﬁc to a thread, and the values of the registers
+of one thread might be affected by another thread if those values are read
+from memory (possibly after being “spilled” into memory). An attack step,
+therefore, corresponds to a computation step in another thread if the values
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+Control-Flow Integrity
+
+•
+
+4:31
+
+of general registers may be read from memory, but those of distinguished
+registers are not. On the other hand, for simplicity, an attack step need not
+be restricted to computable functions.
+
+The relation →, deﬁned in the following text, is the union of →n and →a. Thus,
+this relation represents a computation step in general, either a normal state
+transition or one caused by an attacker.
+
+(cid:3)
+
+S →n S
+(cid:3)
+S → S
+
+(cid:3)
+
+S →a S
+(cid:3)
+S → S
+
+In security, it is important to identify and to support assumptions, as men-
+tioned in Section 3.3. Our deﬁnitions embody several assumptions, which we
+discuss next.
+
+(1) The deﬁnition of →n implies NXD (i.e., that data cannot be executed as
+code). Similarly, the deﬁnitions of →n and →a imply NWC (i.e., that code
+memory cannot be modiﬁed at runtime). As indicated in Section 3.3, NXD
+and NWC are often reasonable assumptions.
+
+(2) The deﬁnition of →a allows for the possibility that the attacker is in control
+of data memory. As indicated in the introduction, this aspect of the model
+of the attacker is conservative but unfortunately close to reality.
+
+(3) The deﬁnition of →a implies that the attacker cannot modify the distin-
+guished registers r0, r1, and r2. Our proofs require only a weaker assump-
+tion, namely that the attacker cannot modify r0, r1, and r2 during the exe-
+cution of CFI enforcement code. Section 3.3 argues the practicality of such
+assumptions on registers.
+
+(4) The machine model and the deﬁnition of →n exclude the possibility that a
+jump would land in the middle of an instruction. In practice, many archi-
+tectures (RISC architectures, in particular) exclude this possibility, and our
+x86 CFI implementation prevents it. For simplicity, we do not address this
+feature in the formal analysis.
+
+6.2.4 A More Permissive Semantics of Programs under Attack. Assump-
+tions NXD and NWC do not hold in some settings, for example, on architectures
+without memory-protection facilities. We should, therefore, consider an alter-
+native to the program semantics of Section 6.2.3. For brevity, and since there
+is no risk of ambiguity, we reuse the symbols →n, →a, and →.
+
+The resulting relaxed deﬁnition of normal execution steps is shown in
+Figure 15. These normal steps can arbitrarily violate NXD and NWC, possi-
+bly under the indirect inﬂuence of an attacker. On the other hand, the rules
+for attack steps and general steps remain those of Section 6.2.3. In particu-
+lar, we still require that an attack step cannot directly alter code memory, the
+distinguished registers, or the program counter. We believe that these restric-
+tions often hold in practice. Moreover, they are necessary: Without them, an
+attacker could trivially create new code (outside the original CFG) and trigger
+its execution.
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+4:32
+
+•
+
+M. Abadi et al.
+
+Fig. 15. Normal steps (assuming less memory protection).
+
+6.3 The CFG
+
+Our instrumentation of a program relies on a CFG for the program, as speciﬁ-
+cation of a CFI policy. Next, we discuss this CFG.
+
+The nodes of the CFG are words that represent program addresses. Given
+a graph G for Mc and w ∈ dom(Mc), we let succ(w) be the set of words w(cid:3) ∈
+dom(Mc), such that G has an edge from w to w(cid:3). We say that w(cid:3) is a destination
+if there exists w, such that Dc (Mc(w)) is a computed jump instruction (jmp rs)
+and w(cid:3) ∈ succ(w).
+
+We need not constrain how the CFG is obtained or how it matches the exe-
+
+cutions of the program before instrumentation. We do require:
+
+(1) if Dc (Mc(w0)) = label w, or add rd , rs, rt, or addi rd , rs, w, or movi rd , w, or
+
+ld rd , rs(w), or st rd (w), rs, then succ(w0) = {w0 + 1} ∩ dom(Mc);
+(2) if Dc (Mc(w0)) = bgt rs, rt, w, then succ(w0) = {w0 + 1, w} ∩ dom(Mc);
+(3) if Dc (Mc(w0)) = jd w, then succ(w0) = {w} ∩ dom(Mc);
+(4) if Dc (Mc(w0)) = jmp rs, then succ(w0) (cid:8)= ∅;
+(5) Dc (Mc(w0)) = illegal, then succ(w0) = ∅;
+(6) if w0, w1 ∈ dom(Mc), then succ(w0) ∩ succ(w1) = ∅ or succ(w0) = succ(w1).
+
+When these properties hold, we say that the graph in question is a CFG for Mc.
+These properties hold by deﬁnition for many graphs that arise from code analy-
+sis. Only the last one (6) is nontrivial; its signiﬁcance is discussed in Section 3.4.
+Because of Property 6, we can put destinations into equivalence classes. We
+give each equivalence class an identiﬁer, called an ID. We represent these IDs
+by words. For a jmp instruction at address w in Mc, we let dst(w) be the ID of
+all successors of w. Thus, dst(w) is the ID of any element of succ(w).
+
+We write succ(Mc, G, w) and dst(Mc, G, w), instead of succ(w) and dst(w),
+
+respectively, when we wish to be explicit on Mc and G.
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+Control-Flow Integrity
+
+•
+
+4:33
+
+6.4 CFI Enforcement (without SMAC)
+
+In this section, we present and analyze a basic technique for CFI enforcement
+(without SMAC), using the semantics of Section 6.2.3.
+
+6.4.1 CFI Enforcement by Instrumentation. For the sake of trustworthi-
+ness, as suggested in Section 3.5, CFI enforcement should preferably depend
+only on simple, ﬁnal, static veriﬁcation steps that check that instrumenta-
+tion has produced an acceptable result. These steps, but not the machine-code
+rewriting, will be part of the “trusted computing base.”
+
+For the present purposes, the veriﬁcation steps consist in ensuring that a
+
+code memory Mc and a CFG G for Mc satisfy the following conditions.
+
+(1) If n is the length of dom(Mc), then the instruction at n − 1 is illegal. (In
+
+other words, the ﬁnal instruction is illegal.)
+
+(2) If w0 ∈ dom(Mc) is a destination, then the instruction at w0 is label w,
+where w is w0’s ID. Conversely, if w0 ∈ dom(Mc) holds a label instruction,
+then w0 is a destination. (In other words, label instructions can be used only
+for inline tagging with IDs. This requirement applies to code memory, but
+not to data memory. In fact, the attacker may, at any time, write label w
+into any location in data memory.)
+
+(3) If w0 ∈ dom(Mc) holds a jmp instruction, then this instruction is jmp r0 and
+
+it is preceded by a speciﬁc sequence of instructions, as follows:
+
+addi r0, rs, 0
+ld r1, r0(0)
+movi r2, IMM
+bgt r1, r2, HALT
+bgt r2, r1, HALT
+jmp r0,
+
+where rs is some register, HALT is the address of the illegal instruction
+speciﬁed in Condition (1), and IMM is the word w, such that Dc (w) =
+label dst(w0). This code compares the dynamic target of a jump, which is
+initially in register rs, to the label instruction that is expected to be the
+target statically. When the comparison succeeds, the jump proceeds. When
+it fails, the program halts.
+
+(4) If bgt rs, rt, w or jd w appear anywhere in Mc, then the target address w
+does not hold a jmp instruction or the occurrences of the instructions
+
+ld r1, r0(0)
+movi r2, IMM
+bgt r1, r2, HALT
+bgt r2, r1, HALT,
+
+that precede a jmp instruction according to Condition (3). The target ad-
+dress may hold addi r0, rs, 0. (Note that (2) removes the possibility that a
+jmp instruction can jump to another jmp instruction or to any of the pre-
+ceding instructions considered here.)
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+4:34
+
+•
+
+M. Abadi et al.
+
+We let the predicate I (Mc, G) mean that Mc and its CFG G satisfy the conjunc-
+tion of the conditions described earlier.
+
+6.4.2 A Theorem about CFI. With these deﬁnitions, and under the seman-
+tics of Section 6.2.3, we can obtain formal results about our instrumentation
+method.
+
+Here, we give a simple but fundamental result that expresses integrity of
+control ﬂow. The following theorem states that every execution step of an in-
+strumented program is either an attack step in which the program counter
+does not change or a normal step to a state with a valid successor program
+counter. Thus, despite attack steps, the program counter always follows the
+CFG.
+
+THEOREM 1. Let S0 be a state (Mc|Md , R, pc), such that pc = 0 and I (Mc, G),
+where G is a CFG for Mc, and let S1, . . . , Sn be states, such that S0 → S1 →
+· · · → Sn. Then, for all i ∈ 0..(n − 1), either Si →a Si+1 and Si+1.pc = Si.pc, or
+Si+1.pc ∈ succ(S0.Mc, G, Si.pc).
+
+The proof of this theorem, which we present in Appendix A.1 available in the
+ACM Digital Library, consists in a fairly classical induction on executions, with
+an invariant. In particular, the proof constrains the values of the distinguished
+registers within the instrumentation sequences but puts no restrictions on the
+use of these registers elsewhere in the program.
+
+The basic technique for CFI enforcement described in this section depends
+on NXD. More speciﬁcally, Theorem 1 depends on the formal version of NXD,
+which says that during execution, the targets of code transfers are always in
+the domain of code memory. Without this property, the theorem would fail, since
+data memory may well contain label w instructions that look like the expected
+destinations of jmp instructions.
+
+6.5 CFI Enforcement with SMAC
+
+CFI enforcement with SMAC eliminates the need for NXD and allows program
+execution steps to modify code memory, with the semantics of Section 6.2.4.
+While it may be viewed as a reﬁnement of our basic technique (perhaps via a
+simulation relation), in this section, we present it and study it on its own, as a
+complete and separate mechanism.
+
+6.5.1 CFI Enforcement by Instrumentation with SMAC. We assume that
+the minimum and maximum addresses of code and data memory are known
+at instrumentation time, and let min(M ) and max(M ), respectively, return the
+minimum and maximum addresses in the domain of memory M .
+
+The SMAC-based veriﬁcation steps consist in ensuring that a code memory
+
+Mc and a CFG G for Mc satisfy the following conditions.
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+Control-Flow Integrity
+
+•
+
+4:35
+
+(1) If n is the length of dom(Mc), then the instruction at n − 1 is illegal.
+(2) If w0 ∈ dom(Mc) is a destination, then the instruction at w0 is label w,
+where w is w0’s ID. Conversely, if w0 ∈ dom(Mc) holds a label instruction,
+then w0 is a destination.
+
+(3) If w0 ∈ dom(Mc) holds at a st instruction, then this instruction is st r0(0), rs
+
+and it is preceded by a speciﬁc sequence of instructions, as follows:
+
+addi r0, rd , w
+movi r1, max(Md )
+movi r2, min(Md )
+bgt r0, r1, HALT
+bgt r2, r0, HALT
+st r0(0), rs,
+
+where rd is some register, w is some offset (a word), and HALT is the address
+of the illegal instruction speciﬁed in Condition (1). This code constrains a
+store to memory, with address initially given by R(rd ) + w, to be between
+min(Md ) and max(Md ). This constraint is imposed by two dynamic compar-
+isons. When these two comparisons succeed, the store proceeds; otherwise,
+the program halts.
+
+(4) If w0 ∈ dom(Mc) holds a jmp instruction, then this instruction is jmp r0,
+
+and it is preceded by a speciﬁc sequence of instructions, as follows:
+
+addi r0, rs, 0
+movi r1, max(Mc)
+movi r2, min(Mc)
+bgt r0, r1, HALT
+bgt r2, r0, HALT
+ld r1, r0(0)
+movi r2, IMM
+bgt r1, r2, HALT
+bgt r2, r1, HALT
+jmp r0,
+
+where rs is some register, HALT is the address of the illegal instruction
+speciﬁed in Condition (1), and IMM is the word w, such that Dc (w) =
+label dst(w0). This code is a combination of the code for jmp described in
+Section 6.4 with an analogue of the code for st described earlier. As in the
+code for st, an address is constrained to be within a range; here, the range is
+the domain of code memory, and the address is the dynamic target of a jump,
+held in rs. Then, as in the code for jmp in Section 6.4, that dynamic target is
+compared with the label instruction expected statically. The program halts
+unless all checks succeed.
+
+(5) If bgt rs, rt, w or jd w appear anywhere in Mc, then the target address w
+is in code memory (i.e., w ∈ dom(Mc)), and w does not hold st instructions
+or any of the preceding instructions listed in (3), or jmp instructions or any
+of the preceding instructions listed in (4), except possibly the ﬁrst of these
+instructions, namely addi r0, rd , w and addi r0, rs, 0, respectively.
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+4:36
+
+•
+
+M. Abadi et al.
+
+We let the predicate Is(Mc, G) mean that Mc and its CFG G satisfy the con-
+junction of the conditions described earlier.
+
+6.5.2 A Theorem about CFI with SMAC. With the relaxed semantics of Sec-
+tion 6.2.4 and the instrumentation of Section 6.5, we obtain a direct analogue
+to Theorem 1.
+
+THEOREM 2. Let S0 be a state (Mc|Md , R, pc), such that pc = 0 and
+Is(Mc, G), where G is a CFG for Mc, and let S1, . . . , Sn be states, such that
+S0 → S1 → · · · → Sn. Then, for all i ∈ 0..(n − 1), either Si →a Si+1 and
+Si+1.pc = Si.pc, or Si+1.pc ∈ succ(S0.Mc, G, Si.pc).
+
+The proof of this theorem, which we present in Appendix A.2 available in the
+ACM Digital Library, is analogous to that of Theorem 1.
+
+Because SMAC is implemented by inline checks, it could be circumvented by
+computed control-ﬂow transfers into or around the code sequences that perform
+the checks. Therefore, SMAC is intimately tied to CFI, which prevents such
+subversive ﬂows of control. Accordingly, our theorem is not about SMAC in
+isolation, but rather it is about the combination of SMAC and CFI.
+
+7. CONCLUSION
+
+The use of high-level programming languages has, for a long time, implied that
+only certain control ﬂow should be expected during software execution. Even so,
+at the machine-code level, relatively little effort has been spent on guaranteeing
+that control actually ﬂows as expected. The absence of runtime control-ﬂow
+guarantees has a pervasive impact on all software analysis, processing, and
+optimization—and it enables many of today’s exploits.
+
+CFI instrumentation aims to change this situation by embedding within
+software executables both a control-ﬂow policy to be enforced at runtime and
+the mechanism for that enforcement. Indeed, CFI can align low-level behavior
+with high-level intent, as speciﬁed in a CFG. In this respect, CFI is reminiscent
+of the use of typed low-level languages, such as TAL [Morrisett et al. 1999], and
+of efforts to bridge the gaps between high-level languages and actual behavior
+(e.g., Abadi [1998] and Kennedy [2005]).
+
+CFI is simple, veriﬁable, and amenable to formal analysis, yielding strong
+guarantees even in the presence of a powerful adversary. Moreover, inlined CFI
+enforcement is practical on modern processors, is compatible with most existing
+software, and has little performance overhead. Finally, CFI provides a useful
+foundation for the efﬁcient enforcement of security policies.
+
+ACKNOWLEDGMENTS
+
+Discussions with Greg Morrisett and Ilya Mironov were helpful to this article’s
+development and improved its exposition. John Wilander kindly provided us
+with source code that was a basis for some of our security experiments. Milenko
+Drini´c and Andrew Edwards of the Vulcan team assisted our implementation
+efforts.
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+REFERENCES
+
+Control-Flow Integrity
+
+•
+
+4:37
+
+ABADI, M. 1998. Protection in programming language translations. In Proceedings of the 25th
+International Colloquium on Automata, Languages and Programming. Springer-Verlag, Berlin,
+868–883.
+
+ABADI, M., BUDIU, M., ERLINGSSON, ´U., AND LIGATTI, J. 2005. A theory of secure control ﬂow. In
+Proceedings of the 7th International Conference on Formal Engineering Methods. Springer-Verlag,
+Berlin, 111–124.
+
+ABADI, M., BUDIU, M., ERLINGSSON,
+
+´U., AND LIGATTI, J. 2005. Control-ﬂow integrity: Principles,
+implementations, and applications. In Proceedings of the ACM Conference on Computer and
+Communications Security. ACM, New York, 340–353.
+
+AHO, A. V., SETHI, R., AND ULLMAN, J. D. 1985. Compilers: Principles, Techniques, Tools. Addison-
+
+Wesley, Reading, MA.
+
+APPLE COMPUTER. 2003. Prebinding Notes.
+
+http://developer.apple.com/releasenotes/DeveloperTools/Prebinding.html.
+
+ATKINSON, D. C. 2002. Call graph extraction in the presence of function pointers. In Proceedings
+of the 2nd International Conference on Software Engineering Research and Practice. ACM, New
+York.
+
+AVIJIT, K., GUPTA, P., AND GUPTA, D. 2004. TIED, LibsafePlus: Tools for runtime buffer overﬂow
+protection. In Proceedings of the USENIX Security Symposium. USENIX, Berkeley, CA, 45–
+56.
+
+BASU, S. AND UPPULURI, P. 2004. Proxy-annotated control ﬂow graphs: Deterministic context-
+sensitive monitoring for intrusion detection. In Proceedings of the International Conference on
+Distributed Computing and Internet Technology (ICDCIT’04). Springer, Berlin, 353–362.
+
+BAUER, L., LIGATTI, J., AND WALKER, D. 2005. Composing security policies with polymer. In Proceed-
+ings of the ACM Conference on Programming Language Design and Implementation (PLDI’05).
+ACM, New York, 305–314.
+
+BHATKAR, S., DUVARNEY, D. C., AND SEKAR, R. 2003. Address obfuscation: An efﬁcient approach to
+combat a broad range of memory error exploits. In Proceedings of the USENIX Security Sympo-
+sium. USENIX, Berkeley, CA, 105–120.
+
+BISHOP, M. AND DILGER, M. 1996. Checking for race conditions in ﬁle access. Comput. Syst. 9, 2,
+
+131–152.
+
+BRUMLEY, D. AND SONG, D. 2004. Privtrans: Automatically partitioning programs for privi-
+lege separation. In Proceedings of the USENIX Security Symposium. USENIX, Berkeley, CA,
+57–72.
+
+BUDIU, M., ERLINGSSON, ´U., AND ABADI, M. 2006. Architectural support for software-based pro-
+tection. In Proceedings of the 1st Workshop on Architectural and System Support for Improving
+Software Dependability (ASID’06). ACM, New York, 42–51.
+
+CHEN, S., XU, J., SEZER, E. C., GAURIAR, P., AND IYER, R. 2005. Non-control-data attacks are re-
+alistic threats. In Proceedings of the USENIX Security Symposium. USENIX, Berkeley, CA,
+177–192.
+
+CHIUEH, T. AND HSU, F. 2001. RAD: A compile-time solution to buffer overﬂow attacks. In Pro-
+ceedings of the 21st IEEE International Conference on Distributed Computing Systems. IEEE,
+Los Alamitos, CA, 409–419.
+
+COWAN, C., BARRINGER, M., BEATTIE, S., KROAH-HARTMAN, G., FRANTZEN, M., AND LOKIER, J. 2001. For-
+matGuard: Automatic protection from print format string vulnerabilities. In Proceedings of the
+USENIX Security Symposium. USENIX, Berkeley, CA.
+
+COWAN, C., BEATTIE, S., JOHANSEN, J., AND WAGLE, P. 2003. PointGuard: Protecting pointers from
+buffer overﬂow vulnerabilities. In Proceedings of the USENIX Security Symposium. USENIX,
+Berkeley, CA, 91–104.
+
+COWAN, C., PU, C., MAIER, D., WALPOLE, J., BAKKE, P., BEATTIE, S., GRIER, A., WAGLE, P., ZHANG, Q., AND
+HINTON, H. 1998. StackGuard: Automatic adaptive detection and prevention of buffer-overﬂow
+attacks. In Proceedings of the USENIX Security Symposium. USENIX, Berkeley, CA, 63–78.
+CRANDALL, J. R. AND CHONG, F. T. 2004. Minos: Control data attack prevention orthogonal to
+memory model. In Proceedings of the International Symposium on Microarchitecture. ACM, New
+York.
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+4:38
+
+•
+
+M. Abadi et al.
+
+ERLINGSSON, ´U., ABADI, M., VRABLE, M., BUDIU, M., AND NECULA, G. C. 2006. XFI: Software guards
+for system address spaces. In Proceedings of the 7th USENIX Symposium on Operating Systems
+Design and Implementation. USENIX, Berkeley, CA, 75–88.
+
+ERLINGSSON, ´U. AND SCHNEIDER, F. B. 1999. SASI enforcement of security policies: A retrospective.
+
+In Proceedings of the New Security Paradigms Workshop. IEEE, Los Alamitos, CA, 87–95.
+
+ERLINGSSON, ´U. AND SCHNEIDER, F. B. 2000.
+
+IRM enforcement of java stack inspection. In Proceed-
+
+ings of the IEEE Symposium on Security and Privacy. IEEE, Los Alamitos, CA, 246–255.
+
+EVANS, D. AND TWYMAN, A. 1999. Policy-directed code safety. In Proceedings of the IEEE Sympo-
+
+sium on Security and Privacy. IEEE, Los Alamitos, CA.
+
+FENG, H., KOLESNIKOV, O., FOGLA, P., LEE, W., AND GONG, W. 2003. Anomaly detection using call
+stack information. In Proceedings of the IEEE Symposium on Security and Privacy. IEEE, Los
+Alamitos, CA, 62–77.
+
+FENG, H. H., GIFFIN, J. T., HUANG, Y., JHA, S., LEE, W., AND MILLER, B. P. 2004. Formalizing sensitiv-
+ity in static analysis for intrusion detection. In Proceedings of the IEEE Symposium on Security
+and Privacy. IEEE, Los Alamitos, CA, 194–210.
+
+FLORIO, E. 2004. Gdiplus vuln - ms04-028 - crash test jpeg. full-disclosure at lists.netsys.com.
+
+Forum message.
+
+FORREST, S., HOFMEYR, S. A., SOMAYAJI, A., AND LONGSTAFF, T. A. 1996. A sense of self for Unix
+processes. In Proceedings of the IEEE Symposium on Security and Privacy. IEEE, Los Alamitos,
+CA, 120–128.
+
+FRANTZEN, M. AND SHUEY, M. 2001. StackGhost: Hardware facilitated stack protection. In Pro-
+
+ceedings of the USENIXSecurity Symposium. USENIX, Berkeley, CA, 55–66.
+
+GIFFIN, J. T., JHA, S., AND MILLER, B. P. 2002. Detecting manipulated remote call streams. In
+
+Proceedings of the USENIX Security Symposium. USENIX, Berkeley, CA, 61–79.
+
+GIFFIN, J. T., JHA, S., AND MILLER, B. P. 2004. Efﬁcient context-sensitive intrusion detection. In
+Proceedings of the Network and Distributed System Security Symposium (NDSS’04). ISOC, Re-
+ston, VA.
+
+GOPALAKRISHNA, R., SPAFFORD, E. H., AND VITEK, J. 2005. Efﬁcient intrusion detection using au-
+tomaton in-lining. In Proceedings of the IEEE Symposium on Security and Privacy. IEEE, Los
+Alamitos, CA, 18–31.
+
+GOVINDAVAJHALA, S. AND APPEL, A. W. 2003. Using memory errors to attack a virtual machine. In
+Proceedings of the IEEE Symposium on Security and Privacy. IEEE, Los Alamitos, CA, 154–165.
+HAMID, N., SHAO, Z., TRIFONOV, V., MONNIER, S., AND NI, Z. 2002. A Syntactic Approach to Founda-
+tional Proof-Carrying Code. Tech. rep. YALEU/DCS/TR-1224, Dept. of Computer Science, Yale
+University.
+
+HARDY, N. 1988. The confused deputy. ACM Oper. Syst. Rev. 22, 4, 36–38.
+HARRIS, L. C. AND MILLER, B. P. 2005. Practical analysis of stripped binary code. SIGARCH Com-
+
+put. Archit. News 33, 5, 63–68.
+
+HENNESSY, J. L. AND PATTERSON, D. A. 2006. Computer Architecture: A Quantitative Approach 4th
+
+Ed. Morgan Kaufmann Publishers, San Francisco, CA.
+
+KENNEDY, A. 2005. Securing the .NET programming model. APPSEM II Workshop.
+
+http://research.microsoft.com/˜akenn/sec/index.html.
+
+KIRIANSKY, V., BRUENING, D., AND AMARASINGHE, S. 2002. Secure execution via program shepherding.
+
+In Proceedings of the USENIX Security Symposium. USENIX, Berkeley, CA, 191–206.
+
+KIROVSKI, D. AND DRINIC, M. 2004. POPI: A novel platform for intrusion prevention. In Proceedings
+
+of the International Symposium on Microarchitecture. IEEE, Los Alamitos, CA.
+
+LAM, L. AND CHIUEH, T. 2004. Automatic extraction of accurate application-speciﬁc sandboxing
+policy. In Proceedings of the International Symposium on Recent Advances in Intrusion Detection
+(RAID’04). Springer, Berlin, 1–20.
+
+LAROCHELLE, D. AND EVANS, D. 2001. Statically detecting likely buffer overﬂow vulnerabilities. In
+
+Proceedings of the USENIX Security Symposium. USENIX, Berkeley, CA, 177–190.
+
+LARSON, E. AND AUSTIN, T. 2003. High coverage detection of input-related security faults. In Pro-
+
+ceedings of the USENIX Security Symposium. USENIX, Berkeley, CA, 121–136.
+
+MCCAMANT, S. AND MORRISETT, G. 2005. Efﬁcient, veriﬁable binary sandboxing for a CISC archi-
+
+tecture. Tech. rep. MIT-LCS-TR-988, MIT Laboratory for Computer Science.
+http://publications.csail.mit.edu/lcs/pubs/pdf/MIT-LCS-TR-988.pdf.
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+Control-Flow Integrity
+
+•
+
+4:39
+
+MICROSOFT CORPORATION. 2004. Changes to Functionality in Microsoft Windows XP SP2: Memory
+
+Protection Technologies.
+http://www.microsoft.com/technet/prodtechnol/winxppro/maintain/sp2mempr.mspx.
+
+MORRISETT, G., WALKER, D., CRARY, K., AND GLEW, N. 1999. From System F to typed assembly
+
+language. ACM Trans. Program. Lang. Syst. 21, 3, 527–568.
+
+NEBENZAHL, D. AND WOOL, A. 2004.
+
+Install-time vaccination of Windows executables to defend
+against stack smashing attacks. In Proceedings of the IFIP International Information Security
+Conference. Springer, Berlin.
+
+NECULA, G. 1997. Proof-carrying code. In Proceedings of the 24th ACM Symposium on Principles
+
+of Programming Languages. ACM, New York, 106–119.
+
+NECULA, G. C., MCPEAK, S., AND WEIMER, W. 2002. Cured: Type-safe retroﬁtting of legacy code. In
+Proceedings of the 29th ACM Symposium on Principles of Programming Languages. ACM, New
+York, 128–139.
+
+OH, N., SHIRVANI, P. P., AND MCCLUSKEY, E. J. 2002. Control ﬂow checking by software signatures.
+
+IEEE Trans. Reliab. 51, 2.
+
+PAX PROJECT. 2004. The PaX Project. http://pax.grsecurity.net/.
+PINCUS, J. AND BAKER, B. 2004. Beyond stack smashing: Recent advances in exploiting buffer
+
+overruns. IEEE Secur. Privacy 2, 4, 20–27.
+
+PRASAD, M. AND CHIUEH, T. 2003. A binary rewriting defense against stack-based buffer over-
+ﬂow attacks. In Proceedings of the USENIX Technical Conference. USENIX, Berkeley, CA,
+211–224.
+
+PROVOS, N. 2003.
+
+Improving host security with system call policies. In Proceedings of the USENIX
+
+Security Symposium. USENIX, Berkeley, CA, 257–272.
+
+REIS, G. A., CHANG, J., VACHHARAJANI, N., RANGAN, R., AND AUGUST, D. I. 2005. SWIFT: Software
+implemented fault tolerance. In Proceedings of the International Symposium on Code Generation
+and Optimization. IEEE, Los Alamitos, CA.
+
+RUWASE, O. AND LAM, M. S. 2004. A practical dynamic buffer overﬂow detector. In Proceedings of
+
+the Network and Distributed System Security Symposium. ISOC, Reston, VA.
+
+SCHNEIDER, F. B. 2000. Enforceable security policies. ACM Trans. Inf. Syst. Secur. 3, 1, 30–50.
+SCOTT, K. AND DAVIDSON, J. 2002. Safe virtual execution using software dynamic translation. In
+Proceedings of the 18th Annual Computer Security Applications Conference (ACSAC’02). IEEE,
+Los Alamitos, CA, 209.
+
+SEKAR, R., BENDRE, M., DHURJATI, D., AND BOLLINENI, P. 2001. A fast automaton-based method for
+detecting anomalous program behaviors. In Proceedings of the IEEE Symposium on Security and
+Privacy. IEEE, Los Alamitos, CA, 144–155.
+
+SHACHAM, H., PAGE, M., PFAFF, B., GOH, E.-J., MODADUGU, N., AND BONEH, D. 2004. On the effective-
+ness of address-space randomization. In Proceedings of the ACM Conference on Computer and
+Communications Security. ACM, New York.
+
+SMALL, C. 1997. A tool for constructing safe extensible C++ systems. In Proceedings of the 3rd
+
+Conference on Object-Oriented Technologies and Systems. USENIX, Berkeley, CA.
+
+SOVAREL, A. N., EVANS, D., AND PAUL, N. 2005. Where’s the FEEB?: The effectiveness of instruction
+set randomization. In Proceedings of the USENIX Security Symposium. USENIX, Berkeley, CA,
+145–160.
+
+SRIVASTAVA, A., EDWARDS, A., AND VO, H. 2001. Vulcan: Binary transformation in a distributed
+
+environment. Tech. rep. MSR-TR-2001-50, Microsoft Research.
+
+SRIVASTAVA, A. AND EUSTACE, A. 1994. ATOM: A system for building customized program analysis
+
+tools. Tech. rep. WRL Research Report 94/2, Digital Equipment Corporation.
+
+STANDARD PERFORMANCE EVALUATION CORPORATION. 2000.
+
+SPEC CPU2000 Benchmark Suite.
+
+http://www.spec.org/osg/cpu2000/.
+
+SUH, G. E., LEE, J. W., ZHANG, D., AND DEVADAS, S. 2004. Secure program execution via dynamic in-
+formation ﬂow tracking. In Proceedings of the International Conference on Architectural Support
+for Programming Languages and Operating Systems. ACM, New York, 85–96.
+
+TUCK, N., CALDER, B., AND VARGHESE, G. 2004. Hardware and binary modiﬁcation support for
+code pointer protection from buffer overﬂow. In Proceedings of the International Symposium on
+Microarchitecture. ACM, New York.
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+4:40
+
+•
+
+M. Abadi et al.
+
+VENKATASUBRAMANIAN, R., HAYES, J. P., AND MURRAY, B. T. 2003. Low-cost on-line fault detection
+using control ﬂow assertions. In Proceedings of 9th IEEE International On-Line Testing Sympo-
+sium. IEEE, Los Alamitos, CA.
+
+WAGNER, D. AND DEAN, D. 2001.
+
+Intrusion detection via static analysis. In Proceedings of the IEEE
+
+Symposium on Security and Privacy. IEEE, Los Alamitos, CA, 156–169.
+
+WAGNER, D. AND SOTO, P. 2002. Mimicry attacks on host based intrusion detection systems. In
+Proceedings of the ACM Conference on Computer and Communications Security. ACM, New York,
+255–264.
+
+WAHBE, R., LUCCO, S., ANDERSON, T. E., AND GRAHAM, S. L. 1993. Efﬁcient software-based fault
+
+isolation. ACM SIGOPS Oper. Syst. Rev. 27, 5, 203–216.
+
+WILANDER, J. AND KAMKAR, M. 2003. A comparison of publicly available tools for dynamic buffer
+overﬂow prevention. In Proceedings of the Network and Distributed System Security Symposium.
+ISOC, Reston, VA.
+
+WINWOOD, S. AND CHAKRAVARTY, M. M. T. 2005. Secure untrusted binaries—provably! Tech. rep.
+UNSWCSE-TR-0511, School of Computer Science and Engineering, University of New South
+Wales, Australia.
+
+XU, J., KALBARCZYK, Z., AND IYER, R. K. 2003. Transparent runtime randomization for security. In
+Proceedings of the Symposium on Reliable and Distributed Systems. IEEE, Los Alamitos, CA.
+XU, J., KALBARCZYK, Z., PATEL, S., AND IYER, R. 2002. Architecture support for defending against
+buffer overﬂow attacks. In Proceedings of the 2002 Workshop on Evaluating and Architecting
+System Dependability (EASY’02). ACM, New York.
+
+Received January 2006; revised February 2007; accepted June 2007
+
+ACM Transactions on Information and System Security, Vol. 13, No. 1, Article 4, Pubication date: October 2009.
+
+

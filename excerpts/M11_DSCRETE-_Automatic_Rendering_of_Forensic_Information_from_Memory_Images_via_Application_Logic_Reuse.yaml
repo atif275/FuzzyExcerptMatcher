@@ -1,0 +1,37 @@
+1:
+  90_excr:
+  - A largely unaddressed challenge is that investigators may not be able to interpret
+    the content of data structure fields, even with a deep understanding of the data
+    structure's syntax and semantics.
+  - This is very common for data structures with application-specific encoding, such
+    as those representing images, figures, passwords, and formatted file contents.
+  - For example, an investigator may know that a buffer field is holding a photo image,
+    but still cannot display (and hence understand) the image.
+2:
+  90_excr:
+  - In this paper, we present DSCRETE, a system that enables automatic interpretation
+    and rendering of in-memory data structure contents. DSCRETE is based on the observation
+    that the application in which a data structure is defined usually contains interpretation
+    and rendering logic to generate human-understandable output for that data structure.
+  - "Hence DSCRETE aims to identify and reuse such logic in the program\u2019s binary\
+    \ and create a 'scanner+renderer' tool for scanning and rendering instances of\
+    \ the data structure in a memory image."
+  - Different from signature-based approaches, DSCRETE avoids reverse engineering
+    data structure signatures.
+3:
+  90_excr:
+  - "Our evaluation with a wide range of real-world application binaries shows that\
+    \ DSCRETE is able to recover a variety of application data \u2014 e.g., images,\
+    \ figures, screenshots, user accounts, and formatted files and messages \u2014\
+    \ with high accuracy."
+  - DSCRETE is based on reusing the existing data structure interpretation and rendering
+    logic in the original application binary.
+  - DSCRETE packages this logic as a context-free memory scanner (Section 3.4), which
+    will be presented to forensic investigators to scan and interpret memory images
+    in this and future investigations involving the same application.
+4:
+  90_excr:
+  - Future research opportunities include improving DSCRETE's handling of binaries
+    with obfuscated control flows or self-modifying code, extending the system to
+    handle programs written in interpreted languages like Java, and enhancing the
+    system to replace multiple input data dependencies for rendering functions.

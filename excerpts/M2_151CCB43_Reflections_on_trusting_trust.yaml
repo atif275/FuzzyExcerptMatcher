@@ -1,0 +1,74 @@
+1:
+  90_excr:
+  - To what extent should one trust a statement that a program is free of Trojan horses?
+    Perhaps it is more important to trust the people who wrote the software.
+  - Suppose we wish to alter the C compiler to include the sequence "\v" to represent
+    the vertical tab character. The extension to Figure 2.1 is obvious and is presented
+    in Figure 2.2, We then recompile the C compiler, but we get a diagnostic. Obviously,
+    since the binary version of the compiler does not know about "\v" the source is
+    not legal C, We must "train" the compiler. After it "knows" what "\v" means, then
+    our new change will become legal C.
+  - The actual bug I planted in the compiler would match code in the UNIX "login"
+    command, The replacement code would miscompile the login command so that it would
+    accept either the intended encrypted password or a particular known password.
+    Thus if this code were installed in binary and the binary were used to compile
+    the login command, I could log into that system as any user.
+  - The moral is obvious. You can't trust code that you did not totally create yourself.
+    (Especially code from companies that employ people like me.) No amount of source-level
+    verification or scrutiny will protect you from using untrusted code.
+2:
+  90_excr:
+  - Suppose we wish to alter the C compiler to include the sequence "\v" to represent
+    the vertical tab character. The extension to Figure 2.1 is obvious and is presented
+    in Figure 2.2. We then recompile the C compiler, but we get a diagnostic. Obviously,
+    since the binary version of the compiler does not know about "\v", the source
+    is not legal C. We must "train" the compiler. After it "knows" what "\v" means,
+    then our new change will become legal C.
+  - The actual bug I planted in the compiler would match code in the UNIX "login"
+    command. The replacement code would miscompile the login command so that it would
+    accept either the intended encrypted password or a particular known password.
+    Thus if this code were installed in binary and the binary were used to compile
+    the login command, I could log into that system as any user.
+  - The final step is represented in Figure 3.3. This simply adds a second Trojan
+    horse to the one that already exists. The second pattern is aimed at the C compiler.
+    The replacement code is a Stage I self-reproducing program that inserts both Trojan
+    horses into the compiler. This requires a learning phase as in the Stage II example.
+    First we compile the modified source with the normal C compiler to produce a bugged
+    binary. We install this binary as the official C. We can now remove the bugs from
+    the source of the compiler and the new binary will reinsert the bugs whenever
+    it is compiled.
+3:
+  90_excr:
+  - The actual bug I planted in the compiler would match code in the UNIX "login"
+    command. The replacement code would miscompile the login command so that it would
+    accept either the intended encrypted password or a particular known password.
+    Thus if this code were installed in binary and the binary were used to compile
+    the login command, I could log into that system as any user.
+  - Such blatant code would not go undetected for long. Even the most casual perusal
+    of the source of the C compiler would raise suspicions.
+  - The final step is represented in Figure 3.3. This simply adds a second Trojan
+    horse to the one that already exists. The second pattern is aimed at the C compiler.
+    The replacement code is a Stage I self-reproducing program that inserts both Trojan
+    horses into the compiler, This requires a learning phase as in the Stage II example.
+    First we compile the modified source with the normal C compiler to produce a bugged
+    binary. We install this binary as the official C. We can now remove the bugs from
+    the source of the compiler and the new binary will reinsert the bugs whenever
+    it is compiled. Of course, the login command will remain bugged with no trace
+    in source anywhere.
+4:
+  90_excr:
+  - Suppose we wish to alter the C compiler to include the sequence "\v" to represent
+    the vertical tab character. The extension to Figure 2.1 is obvious and is presented
+    in Figure 2.2, We then recompile the C compiler, but we get a diagnostic. Obviously,
+    since the binary version of the compiler does not know about "\v", the source
+    is not legal C, We must "train" the compiler. After it "knows" what "\v" means,
+    then our new change will become legal C.
+  - The actual bug I planted in the compiler would match code in the UNIX "login"
+    command. The replacement code would miscompile the login command so that it would
+    accept either the intended encrypted password or a particular known password.
+    Thus if this code were installed in binary and the binary were used to compile
+    the login command, I could log into that system as any user.
+  - The final step is represented in Figure 3.3. This simply adds a second Trojan
+    horse to the one that already exists. The second pattern is aimed at the C compiler.
+    The replacement code is a Stage I self-reproducing program that inserts both Trojan
+    horses into the compiler, This requires a learning phase as in the Stage II example.

@@ -1,0 +1,52 @@
+1:
+  90_excr:
+  - Dynamic loading is a core feature used on current systems to (i) enable modularity
+    and reuse, (ii) reduce memory footprint by sharing code pages of libraries and
+    executables among processes, and (iii) simplify update procedures by eliminating
+    the need to recompile executables when a library is updated.
+  - 'We identify one case that has significant security implications: when instantiating
+    a process, constant external variables that are referenced in executables are
+    forcefully relocated to a writable memory segment without warning.'
+  - The loader trades security for compatibility due to the lack of memory protection
+    information on the relocated external variables. We call this new attack vector
+    COREV for Copy Relocation Violation.
+  - An adversary may use a memory corruption vulnerability to modify such 'read-only'
+    constant variables like vtables, function pointers, format strings, and file names
+    to bypass defenses (like FORTIFY SOURCE or CFI) and to escalate privileges.
+2:
+  90_excr:
+  - We propose a set of three mitigations against COREV. First, for existing binaries,
+    the best we can do is to detect such malicious relocations and prohibit execution
+    (or at least warn the user). Second, if compiler flags can be changed, we propose
+    to recompile dynamic executables using -fPIC which compiles dynamic executables
+    using the same indirection for references as used for dynamic libraries, removing
+    the need for copy relocations. Third, if the binary cannot be compiled as position
+    independent code, we propose to change the toolchain to make the constraints that
+    are only available at the source code and compiler level explicit and preserved
+    along the toolchain, so that both linker and loader are aware of the read-only
+    nature of individual symbols. The loader can then update the permissions accordingly
+    after initial relocation.
+3:
+  90_excr:
+  - We have studied all Ubuntu 16.04 LTS packages and found that out of 54,045 packages,
+    4,570 packages have unexpected copy relocations that change read-only permissions
+    to read-write, presenting new avenues for attack.
+  - The attack surface is broad with 29,817 libraries exporting relocatable read-only
+    variables.
+  - The set of 6,399 programs with actual copy relocation violations includes ftp
+    servers, apt-get, and gettext.
+  - We discuss the cause, effects, and a set of possible mitigation strategies for
+    the COREV attack vector.
+4:
+  90_excr:
+  - We propose a set of three mitigations against COREV. First, for existing binaries,
+    the best we can do is to detect such malicious relocations and prohibit execution
+    (or at least warn the user).
+  - Second, if compiler flags can be changed, we propose to recompile dynamic executables
+    using -fPIC which compiles dynamic executables using the same indirection for
+    references as used for dynamic libraries, removing the need for copy relocations.
+  - Third, if the binary cannot be compiled as position independent code, we propose
+    to change the toolchain to make the constraints that are only available at the
+    source code and compiler level explicit and preserved along the toolchain, so
+    that both linker and loader are aware of the read-only nature of individual symbols.
+    The loader can then update the permissions accordingly after initial relocation.

@@ -1,0 +1,51 @@
+1:
+  90_excr:
+  - Microcode is an abstraction layer on top of the physical components of a CPU and
+    present in most general-purpose CPUs today.
+  - "In this paper, we reverse engineer the microcode semantics and inner workings\
+    \ of its update mechanism of conventional COTS CPUs on the example of AMD\u2019\
+    s K8 and K10 microarchitectures."
+  - While it is well-known that CPUs are regularly updated with this mechanism, very
+    little is known about its inner workings given that microcode and the update mechanism
+    are proprietary and have not been thoroughly analyzed yet.
+2:
+  90_excr:
+  - "In this paper, we reverse engineer the microcode semantics and inner workings\
+    \ of its update mechanism of conventional COTS CPUs on the example of AMD\u2019\
+    s K8 and K10 microarchitectures. Furthermore, we demonstrate how to develop custom\
+    \ microcode updates."
+  - We describe the microcode semantics and additionally present a set of microprograms
+    that demonstrate the possibilities offered by this technology.
+  - To this end, our microprograms range from CPU-assisted instrumentation to microcoded
+    Trojans that can even be reached from within a web browser and enable remote code
+    execution and cryptographic implementation attacks.
+  - We introduce the first semi-automatic reverse engineering technique to disclose
+    microcode encoding of general-purpose CPUs. Furthermore, we describe the design
+    and implementation of our framework that allows us to perform this reverse engineering.
+3:
+  90_excr:
+  - "In this paper, we reverse engineer the microcode semantics and inner workings\
+    \ of its update mechanism of conventional COTS CPUs on the example of AMD\u2019\
+    s K8 and K10 microarchitectures. Furthermore, we demonstrate how to develop custom\
+    \ microcode updates."
+  - We describe the microcode semantics and additionally present a set of microprograms
+    that demonstrate the possibilities offered by this technology.
+  - To this end, our microprograms range from CPU-assisted instrumentation to microcoded
+    Trojans that can even be reached from within a web browser and enable remote code
+    execution and cryptographic implementation attacks.
+  - Comprehensive Evaluation. We demonstrate the efficacy of our technique on several
+    Commercial Off-The-Shelf (COTS) AMD x86 CPU architectures. We provide the microcode
+    encoding format and report novel insights into AMD x86 CPU internals. Additionally,
+    we present our hardware reverse engineering findings based on delayering actual
+    CPUs.
+4:
+  90_excr:
+  - "In this paper, we reverse engineer the microcode semantics and inner workings\
+    \ of its update mechanism of conventional COTS CPUs on the example of AMD\u2019\
+    s K8 and K10 microarchitectures."
+  - Furthermore, we demonstrate how to develop custom microcode updates.
+  - We describe the microcode semantics and additionally present a set of microprograms
+    that demonstrate the possibilities offered by this technology.
+  - Our microprograms range from CPU-assisted instrumentation to microcoded Trojans
+    that can even be reached from within a web browser and enable remote code execution
+    and cryptographic implementation attacks.

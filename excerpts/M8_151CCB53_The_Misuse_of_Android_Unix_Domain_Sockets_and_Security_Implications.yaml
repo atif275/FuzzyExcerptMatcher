@@ -1,0 +1,44 @@
+1:
+  90_excr:
+  - In this work, we conduct the first systematic study in understanding the security
+    properties of the usage of Unix domain sockets by both Android apps and system
+    daemons as an IPC (Inter-process Communication) mechanism, especially for cross-layer
+    communications between the Java and native layers.
+  - We propose a tool called SInspector to expose potential security vulnerabilities
+    in using Unix domain sockets through the process of identifying socket addresses,
+    detecting authentication checks, and performing data flow analysis.
+  - Our in-depth analysis revealed some serious vulnerabilities in popular apps and
+    system daemons, such as root privilege escalation and arbitrary file access.
+2:
+  90_excr:
+  - We propose a tool called SInspector to expose potential security vulnerabilities
+    in using Unix domain sockets through the process of identifying socket addresses,
+    detecting authentication checks, and performing data flow analysis.
+  - Based on our findings, we propose countermeasures and improved practices for utilizing
+    Unix domain sockets on Android.
+3:
+  90_excr:
+  - We present SInspector, a tool for automatically vetting apps and system daemons
+    with the goal of discovering potential misuse of Unix domain sockets.
+  - SInspector first identifies ones that use Unix domain sockets based on API signatures
+    and permissions.
+  - SInspector then filters out apps that use Unix domain sockets securely and thus
+    are not vulnerable.
+  - We develop several techniques to achieve this, such as socket address analysis
+    and authentication check detection.
+  - For system daemons, SInspector collects runtime information to assist static analysis.
+  - SInspector reports potentially vulnerable apps and system daemons for manual examination.
+  - We also categorize Unix domain socket usage, any security measures employed by
+    existing apps and system daemons, and common mistakes made by developers.
+4:
+  90_excr:
+  - We propose a tool called SInspector to expose potential security vulnerabilities
+    in using Unix domain sockets through the process of identifying socket addresses,
+    detecting authentication checks, and performing data flow analysis.
+  - Our in-depth analysis revealed some serious vulnerabilities in popular apps and
+    system daemons, such as root privilege escalation and arbitrary file access.
+  - Based on our findings, we propose countermeasures and improved practices for utilizing
+    Unix domain sockets on Android.
+  - SInspector reports potentially vulnerable apps and system daemons for manual examination.
+  - We also categorize Unix domain socket usage, any security measures employed by
+    existing apps and system daemons, and common mistakes made by developers.

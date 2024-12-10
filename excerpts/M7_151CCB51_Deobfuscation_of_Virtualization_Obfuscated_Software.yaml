@@ -1,0 +1,50 @@
+1:
+  90_excr:
+  - When new malware are discovered, it is important for researchers to analyze and
+    understand them as quickly as possible. This task has been made more difficult
+    in recent years as researchers have seen an increasing use of virtualization-obfuscated
+    malware code.
+  - These programs are difficult to comprehend and reverse engineer, since they are
+    resistant to both static and dynamic analysis techniques.
+  - This paper proposes a different approach to the problem that focuses on identifying
+    instructions that affect the observable behavior of the obfuscated code.
+2:
+  90_excr:
+  - This paper proposes a different approach to the problem that focuses on identifying
+    instructions that affect the observable behavior of the obfuscated code. This
+    inside-out approach requires fewer assumptions, and aims to complement existing
+    techniques by broadening the domain of obfuscated programs eligible for automated
+    analysis.
+  - We identify instructions that interact with the system, then use various analyses
+    to determine which instructions affect this interaction, either directly or indirectly.
+    The resulting set of instructions is an approximation of the original code, while
+    the remaining instructions approximate the set of instructions that are semantically
+    uninteresting and can be discarded.
+  - Our approach is to try to identify instructions that are known to be part of the
+    original code, and eliminating those that are not, while not assuming any information
+    about the specific structure of the interpreter or its dispatch routines.
+3:
+  90_excr:
+  - This paper proposes a different approach to the problem that focuses on identifying
+    instructions that affect the observable behavior of the obfuscated code.
+  - Results from a prototype tool on real-world malicious code are encouraging.
+  - 'The analysis of an executable consists of the following steps: 1. Use a tracing
+    tool such as qemu [3], OllyDbg, Ether [5], etc. to obtain a low level execution
+    trace that provides, at each execution step, the address of the instruction executed,
+    details about this instruction (byte sequence, mnemonic, operands, etc.), and
+    the values of the machine registers.'
+  - Build a subtrace from those instructions that have been marked as relevant. This
+    relevant subtrace approximates a dynamic trace of the original, unobfuscated code.
+4:
+  90_excr:
+  - This paper proposes a different approach to the problem that focuses on identifying
+    instructions that affect the observable behavior of the obfuscated code.
+  - This inside-out approach requires fewer assumptions, and aims to complement existing
+    techniques by broadening the domain of obfuscated programs eligible for automated
+    analysis.
+  - The goal of dependence analysis is to work back from system call arguments to
+    identify all instructions that directly or indirectly affect the values of those
+    arguments.
+  - 'This notion of program equivalence suggests a simple approach to deobfuscation:
+    identify all instructions that directly or indirectly affect the values of the
+    arguments to system calls; these instructions are ''semantically relevant.'''

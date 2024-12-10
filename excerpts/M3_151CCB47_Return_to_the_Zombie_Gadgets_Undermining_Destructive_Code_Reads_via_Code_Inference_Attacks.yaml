@@ -1,0 +1,51 @@
+1:
+  90_excr:
+  - The concept of destructive code reads is a new defensive strategy that prevents
+    code reuse attacks by coupling fine-grained address space layout randomization
+    with a mitigation for online knowledge gathering that destroys potentially useful
+    gadgets as they are disclosed by an adversary.
+  - In this paper, we examine the security of this new mitigation. We show that while
+    the concept initially appeared promising, there are several unforeseen attack
+    tactics that render destructive code reads ineffective in practice.
+  - "Specifically, we introduce techniques for leveraging constructive reloads, wherein\
+    \ multiple copies of native code are loaded into a process\u2019 address space\
+    \ (either side-by-side or one-after-another). Constructive reloads allow the adversary\
+    \ to disclose one code copy, destroying it in the process, then use another code\
+    \ copy for their code reuse payload."
+2:
+  90_excr:
+  - "Specifically, we introduce techniques for leveraging constructive reloads, wherein\
+    \ multiple copies of native code are loaded into a process\u2019 address space\
+    \ (either side-by-side or one-after-another). Constructive reloads allow the adversary\
+    \ to disclose one code copy, destroying it in the process, then use another code\
+    \ copy for their code reuse payload."
+  - 'For situations where constructive reloads are not viable, we show that an alternative,
+    and equally powerful, strategy exists: leveraging code association via implicit
+    reads, which allows an adversary to undo in-place code randomization by inferring
+    the layout of code that follows already disclosed bytes.'
+3:
+  90_excr:
+  - We demonstrate the effectiveness of our techniques with concrete instantiations
+    of these attacks against popular applications.
+  - In light of our successes, we argue that the code inference strategies presented
+    herein paint a cautionary tale for defensive approaches whose security blindly
+    rests on the perceived inability to undo the application of in-place randomization.
+4:
+  90_excr:
+  - The concept of destructive code reads is a new defensive strategy that prevents
+    code reuse attacks by coupling fine-grained address space layout randomization
+    with a mitigation for online knowledge gathering that destroys potentially useful
+    gadgets as they are disclosed by an adversary.
+  - Specifically, we introduce techniques for leveraging constructive reloads, wherein
+    multiple copies of native code are loaded into a process' address space (either
+    side-by-side or one-after-another).
+  - 'For situations where constructive reloads are not viable, we show that an alternative,
+    and equally powerful, strategy exists: leveraging code association via implicit
+    reads, which allows an adversary to undo in-place code randomization by inferring
+    the layout of code that follows already disclosed bytes.'
+  - We explore novel methods of undermining binary compatible fine-grained randomization,
+    which has potential implications for the larger body of work that relies on the
+    notion of fine-grained randomization in general.
+  - We highlight the need for a series of potential new directions for application
+    defenses, such as the need for binary-compatible randomization schemes, that prevent
+    code inference and the use of re-randomization at strategic 'trigger points.'

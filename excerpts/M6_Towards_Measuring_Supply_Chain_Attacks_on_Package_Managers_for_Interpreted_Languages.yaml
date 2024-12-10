@@ -1,0 +1,49 @@
+1:
+  90_excr:
+  - Package managers have become a vital part of the modern software development process.
+    They allow developers to reuse third-party code, share their own code, minimize
+    their codebase, and simplify the build process. However, recent reports showed
+    that package managers have been abused by attackers to distribute malware, posing
+    significant security risks to developers and end-users.
+  - To understand the security gaps and the misplaced trust that make recent supply
+    chain attacks possible, we propose a comparative framework to qualitatively assess
+    the functional and security features of package managers for interpreted languages.
+  - Unfortunately, miscreants have found ways to infiltrate these communities and
+    infect benign popular packages with malicious code that steal credentials, install
+    backdoors, and even abuse compute resources for cryptocurrency mining.
+  - Attackers can infiltrate well-defended organization by simply subverting the software
+    supply chain of registries.
+2:
+  90_excr:
+  - To understand the security gaps and the misplaced trust that make recent supply
+    chain attacks possible, we propose a comparative framework to qualitatively assess
+    the functional and security features of package managers for interpreted languages.
+  - Based on qualitative assessment, we apply well-known program analysis techniques
+    such as metadata, static, and dynamic analysis to study registry abuse.
+  - Using well-known program analysis techniques, we build MALOSS, a custom pipeline
+    tailored for interpreted languages that we use to empirically study the security
+    of package managers.
+  - We use our pipeline MALOSS to study over one million packages from PyPI, Npm,
+    and RubyGems and identified 7 malicious packages in PyPI, 41 malicious packages
+    in Npm, and 291 malicious packages in RubyGems.
+3:
+  90_excr:
+  - We use our pipeline MALOSS to study over one million packages from PyPI, Npm,
+    and RubyGems and identified 7 malicious packages in PyPI, 41 malicious packages
+    in Npm, and 291 malicious packages in RubyGems. We reported these packages to
+    registry maintainers and had 278 of them removed, over 82%. Three of the reported
+    malicious packages had over 100K installs and they were assigned an official CVE
+    number.
+4:
+  90_excr:
+  - To understand the security gaps and the misplaced trust that make recent supply
+    chain attacks possible, we propose a comparative framework to qualitatively assess
+    the functional and security features of package managers for interpreted languages.
+  - Security researchers [7] are aware of these attacks and have proposed several
+    solutions to address the rise of malicious software in registries.
+  - To this end, we propose a framework that highlights key functionality, security
+    mechanisms, stakeholders, and remediation techniques to comparatively analyze
+    different registry ecosystems.
+  - We leverage our findings to provide practical action items that registry maintainers
+    can enforce using pre-existing tools and security principles that will improve
+    the security of the overall package management ecosystem.

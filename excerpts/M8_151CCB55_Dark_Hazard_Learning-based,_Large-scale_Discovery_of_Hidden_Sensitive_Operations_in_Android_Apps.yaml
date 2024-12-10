@@ -1,0 +1,42 @@
+1:
+  90_excr:
+  - Hidden sensitive operations (HSO) such as stealing privacy user data upon receiving
+    an SMS message are increasingly utilized by mobile malware and other potentially-harmful
+    apps (PHAs) to evade detection.
+  - "Identification of such behaviors is hard, due to the challenge in triggering\
+    \ them during an app\u2019s runtime."
+  - In this paper, we present HSOMINER, an innovative machine-learning based program
+    analysis technique that enables a large-scale discovery of unknown HSO activities.
+2:
+  90_excr:
+  - In this paper, we present HSOMINER, an innovative machine-learning based program
+    analysis technique that enables a large-scale discovery of unknown HSO activities.
+  - Our approach leverages a set of program features that characterize an HSO branch
+    and can be relatively easy to extract from an app.
+  - These features summarize a set of unique observations about an HSO condition,
+    its paths and the relations between them, and are designed to be general for finding
+    hidden suspicious behaviors.
+3:
+  90_excr:
+  - In this paper, we present HSOMINER, an innovative machine-learning based program
+    analysis technique that enables a large-scale discovery of unknown HSO activities.
+  - This differentiating power is harnessed by HSOMINER to classify Android apps,
+    which achieves a high precision (>98%) and coverage (>94%), and is also efficient
+    as discovered in our experiments.
+  - The new tool was further used in a measurement study involving 338,354 real-world
+    apps, the largest one ever conducted on suspicious hidden operations.
+  - Our research brought to light the pervasiveness of HSO activities, which are present
+    in 18.7% of the apps we analyzed.
+4:
+  90_excr:
+  - Current static approaches rely on the trigger conditions or hidden behaviors known
+    beforehand and therefore cannot capture previously unknown HSO activities.
+  - Our approach leverages a set of program features that characterize an HSO branch
+    and can be relatively easy to extract from an app.
+  - None of these features is dependent on specific trigger conditions or sensitive
+    behaviors, which potentially allows them to be used to find previously unknown
+    HSO.
+  - 'The trouble is that determining the presence of triggers is notoriously hard:
+    essentially, a trigger is just a branch condition, one of the most common program
+    structures; it is hard to link such a condition to the intention for hiding suspicious
+    activities.'

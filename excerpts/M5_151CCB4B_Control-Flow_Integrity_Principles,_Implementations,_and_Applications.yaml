@@ -1,0 +1,45 @@
+1:
+  90_excr:
+  - Current software attacks often build on exploits that subvert machine-code execution.
+    The enforcement of a basic safety property, control-flow integrity (CFI), can
+    prevent such attacks from arbitrarily controlling program behavior.
+  - CFI enforcement is simple and its guarantees can be established formally, even
+    with respect to powerful adversaries.
+  - CFI provides a useful foundation for enforcing further security policies, as we
+    demonstrate with efficient software implementations of a protected shadow call
+    stack and of access control for memory regions.
+2:
+  90_excr:
+  - CFI enforcement is simple and its guarantees can be established formally, even
+    with respect to powerful adversaries.
+  - 'Moreover, CFI enforcement is practical: It is compatible with existing software
+    and can be done efficiently using software rewriting in commodity systems.'
+  - Finally, CFI provides a useful foundation for enforcing further security policies,
+    as we demonstrate with efficient software implementations of a protected shadow
+    call stack and of access control for memory regions.
+3:
+  90_excr:
+  - The article introduces CFI enforcement, presents a formal analysis and an implementation
+    for Windows on the x86 architecture, gives results from experiments, and suggests
+    applications.
+  - For our experiments, we focus on CFGs derived by a static binary analysis.
+  - This implementation applies to existing user-level programs on commodity systems,
+    and yields efficient code even on irregular architectures with variable-length
+    instruction encodings.
+  - Its performance on popular programs, including the SPEC benchmark suite, gives
+    evidence of its efficiency.
+  - We have examined many concrete attacks and found that CFI enforcement prevents
+    most of them.
+4:
+  90_excr:
+  - "CFI enforcement is effective against a wide range of common attacks, since abnormal\
+    \ control-flow modification is an essential step in many exploits\u2014 independently\
+    \ of whether buffer overflows and other vulnerabilities are being exploited."
+  - No matter how the CFG is defined or how permissive it is, CFI can be used as a
+    foundation for the enforcement of more sophisticated security policies, including
+    those that prevent higher-level attacks.
+  - Further, CFI can serve as the basis of a generalized, efficient variant of SFI
+    that we call Software Memory Access Control (SMAC), which is embodied in an inlined
+    reference monitor for access to memory regions.
+  - Building on CFI, we develop an implementation of a protected user-level shadow
+    call stack.

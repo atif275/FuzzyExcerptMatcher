@@ -1,0 +1,53 @@
+1:
+  90_excr:
+  - Cloud backends provide essential features to the mobile app ecosystem, such as
+    content delivery, ad networks, analytics, and more.
+  - Our preliminary study of the top 5,000 Google Play Store free apps identified
+    983 instances of N-day and 655 instances of 0-day vulnerabilities spanning across
+    the software layers (OS, software services, communication, and web apps) of cloud
+    backends.
+  - The mobile apps using these cloud backends represent between 1M and 500M installs
+    each and can potentially affect hundreds of thousands of users.
+  - This paper presents SkyWalker, a pipeline to automatically vet the backends that
+    mobile apps contact and provide actionable remediation.
+2:
+  90_excr:
+  - This paper presents SkyWalker, a pipeline to automatically vet the backends that
+    mobile apps contact and provide actionable remediation.
+  - For an input APK, SkyWalker extracts an enumeration of backend URLs, uses remote
+    vetting techniques to identify software vulnerabilities and responsible parties,
+    and reports mitigation strategies to the app developer.
+  - "SkyWalker automatically identified 13 unique backends from this app\u2019s APK\
+    \ and mapped them to the modules they were found in, i.e., library backends versus\
+    \ developer backends."
+  - SkyWalker identified that the game content backend runs Debian 6 for the OS; OpenSSH
+    6.5p1, Apache httpd 2.2.22, PHP/5.4.4-14, and Apache-Coyote/1.1 for the SS; and
+    uses the HTTP protocol for CS.
+  - "SkyWalker\u2019s search of the national vulnerability database (NVD) and correlation\
+    \ with the fingerprint results showed multiple common vulnerability exposure (CVE)\
+    \ entries affecting PHP 5.4.4-14."
+3:
+  90_excr:
+  - Using SkyWalker, we conducted an empirical analysis of the top 5,000 free mobile
+    apps in the Google Play store from August 2018. Based on this study, we uncovered
+    655 0-day instances and 983 N-day instances affecting thousands of apps.
+  - We used Google Play Store metadata to measure the impact of our findings and estimate
+    the number of affected users.
+  - We present two case studies to demonstrate the vulnerabilities affecting a specific
+    developer and vulnerabilities affecting a platform that is used by many developers.
+4:
+  90_excr:
+  - Cloud backends provide essential features to the mobile app ecosystem, such as
+    content delivery, ad networks, analytics, and more.
+  - Our preliminary study of the top 5,000 Google Play Store free apps identified
+    983 instances of N-day and 655 instances of 0-day vulnerabilities spanning across
+    the software layers (OS, software services, communication, and web apps) of cloud
+    backends.
+  - This paper presents SkyWalker, a pipeline to automatically vet the backends that
+    mobile apps contact and provide actionable remediation.
+  - Further, identifying vulnerable software layers and the responsible party can
+    expedite remediation and therefore lower the risk of exposure.
+  - A systematic study is needed to identify the most pressing issues facing mobile
+    backends.
+  - We propose mitigation strategies for different types of vulnerabilities and guidelines
+    for developers to follow.

@@ -1,0 +1,47 @@
+1:
+  90_excr:
+  - 'Driven by economic incentives, attackers abuse the trust in this economy: selling
+    malware on legitimate marketplaces, pirating popular plugins, and infecting plugins
+    post-deployment.'
+  - Our research uncovered that this trust is often broken for monetary gains and
+    that malicious plugin authors are literally selling plugins packed with malware
+    to unsuspecting victims.
+  - Among these, $41.5K had been spent on 3,685 malicious plugins sold on legitimate
+    plugin marketplaces.
+2:
+  90_excr:
+  - We developed YODA, an automated framework to detect malicious plugins and track
+    down their origin.
+  - YODA uncovered 47,337 malicious plugins on 24,931 unique websites.
+  - Lastly, YODA informs our remediation efforts, as over 94% of these malicious plugins
+    are still active today.
+  - 'An ideal solution must ensure ease of use and reliable detection since plugins
+    could be malicious anywhere in this supply chain: from the source marketplace
+    to a post-deployment web attack.'
+  - To address these challenges, we developed YODA, an automated framework to identify
+    malicious plugins and their origin.
+  - "YODA also crawls popular CMS plugin marketplaces to identify each plugin\u2019\
+    s provenance, ownership, and global impact."
+3:
+  90_excr:
+  - Our research performed a global measurement of the malicious WordPress plugins
+    ecosystem. We worked with CodeGuard1, to analyze the WordPress plugins in over
+    400,000 unique webservers dating back to 2012. We uncovered 47,337 malicious plugin
+    installs on 24,931 unique websites.
+  - Tracking the webservers and plugins over 8 years gave us a unique vantage point
+    to study the temporal evolution of malicious plugins from a global perspective.
+  - We found that the number of malicious plugins on websites has steadily increased
+    over the years, and malicious activity peaked in March 2020.
+  - Lastly, YODA informs our remediation efforts, as over 94% of these malicious plugins
+    are still active today.
+4:
+  90_excr:
+  - We developed YODA, an automated framework to detect malicious plugins and track
+    down their origin.
+  - YODA uncovered 47,337 malicious plugins on 24,931 unique websites.
+  - "YODA also crawls popular CMS plugin marketplaces to identify each plugin\u2019\
+    s provenance, ownership, and global impact."
+  - "Our 8-year study using YODA revealed several concerning facts: While the website\
+    \ owners trusted the plugin ecosystem and spent a total of $7.3M on only the plugins\
+    \ in our dataset, we found that this trust is often broken for the attackers\u2019\
+    \ monetary gains."

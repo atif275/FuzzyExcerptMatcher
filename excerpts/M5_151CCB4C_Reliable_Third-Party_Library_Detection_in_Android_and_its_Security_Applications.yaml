@@ -1,0 +1,55 @@
+1:
+  90_excr:
+  - 'Abstract: Third-party libraries on Android have been shown to be security and
+    privacy hazards by adding security vulnerabilities to their host apps or by misusing
+    inherited access rights.'
+  - This paper proposes a library detection technique that is resilient against common
+    code obfuscations and that is capable of pinpointing the exact library version
+    used in apps.
+  - Reliably identifying libraries, however, forms a formidable and yet unsolved technical
+    challenge.
+  - Our results particularly show that app developers only slowly adapt new library
+    versions, exposing their end-users to large windows of vulnerability.
+2:
+  90_excr:
+  - This paper proposes a library detection technique that is resilient against common
+    code obfuscations and that is capable of pinpointing the exact library version
+    used in apps.
+  - Libraries are detected with profiles from a comprehensive library database that
+    we generated from the original library SDKs.
+  - We apply our technique to the top apps on Google Play and their complete histories
+    to conduct a longitudinal study of library usage and evolution in apps.
+  - By analyzing the original library SDKs, we extract profiles that are resilient
+    to common obfuscation techniques, such as identifier renaming and API hiding.
+  - To achieve these properties our approach is based on class hierarchy information
+    only and is independent of the libraries' code.
+  - Still, our profiles are fine-grained enough to not only detect distinct libraries,
+    but also the exact version used in an app.
+  - For the actual library detection, we devised a profile matching algorithm that
+    reports whether an exact copy of a given library version was matched.
+3:
+  90_excr:
+  - We apply our technique to the top apps on Google Play and their complete histories
+    to conduct a longitudinal study of library usage and evolution in apps.
+  - Second, we use our library detection technique in a longitudinal study of third-party
+    libraries included in the top apps on Google Play (see Section 6).
+  - Our results particularly show that app developers only slowly adapt new library
+    versions, exposing their end-users to large windows of vulnerability.
+  - For instance, we discovered that two long-known security vulnerabilities in popular
+    libs are still present in the current top apps.
+  - "Moreover, we find that misuse of cryptographic APIs in advertising libs, which\
+    \ increases the host apps\u2019 attack surface, affects 296 top apps with a cumulative\
+    \ install base of 3.7bn devices according to Play."
+  - To the best of our knowledge, our work is first to quantify the security impact
+    of third-party libs on the Android ecosystem.
+4:
+  90_excr:
+  - This paper proposes a library detection technique that is resilient against common
+    code obfuscations and that is capable of pinpointing the exact library version
+    used in apps.
+  - Our results particularly show that app developers only slowly adapt new library
+    versions, exposing their end-users to large windows of vulnerability.
+  - To the best of our knowledge, our work is first to quantify the security impact
+    of third-party libs on the Android ecosystem.
+  - We apply our technique to the top apps on Google Play and their complete histories
+    to conduct a longitudinal study of library usage and evolution in apps.

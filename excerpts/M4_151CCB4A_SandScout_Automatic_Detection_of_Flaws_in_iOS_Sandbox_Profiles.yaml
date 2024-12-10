@@ -1,0 +1,47 @@
+1:
+  90_excr:
+  - In this paper, we present the first systematic analysis of the iOS container sandbox
+    profile.
+  - iOS uses a generic sandbox profile called 'container' to confine malicious or
+    exploited third-party applications.
+  - 'We investigate something different: iOS sandbox profiles. These sandbox profiles
+    define access control policies for system calls made by processes.'
+  - 'The container sandbox profile is large and complex, leading to the research question:
+    what flaws in the container sandbox profile can third-party iOS applications exploit?'
+2:
+  90_excr:
+  - In this paper, we present the first systematic analysis of the iOS container sandbox
+    profile. We propose the SandScout framework to extract, decompile, formally model,
+    and analyze iOS sandbox profiles as logic-based programs.
+  - First, we create a tool, SandBlaster, which automatically extracts compiled profiles
+    from a firmware image and decompiles them into their original SandBox Profile
+    Language (SBPL).
+  - Second, we formally model sandbox profiles using Prolog by creating a compiler
+    that automatically translates SBPL policies into Prolog facts.
+  - Third, we develop Prolog queries that test critical security properties of the
+    container sandbox policy. The queries identify potential security vulnerabilities
+    in the policy.
+3:
+  90_excr:
+  - We propose the SandScout framework to extract, decompile, formally model, and
+    analyze iOS sandbox profiles as logic-based programs.
+  - We use our Prolog-based queries to evaluate file-based security properties of
+    the container sandbox profile for iOS 9.0.2 and discover seven classes of exploitable
+    vulnerabilities.
+  - Finally, we create an iOS application that provides assisted verification of potential
+    vulnerabilities on iOS devices.
+4:
+  90_excr:
+  - We use SandScout to evaluate the container sandbox profile for iOS 9.0.2. Sandbox
+    profiles mediate all system calls including file access and inter-process communication
+    (IPC). For this evaluation, we limit our security queries to file-based sandbox
+    policy rules for two reasons. First, non-file-based sandbox policy rules require
+    additional semantics that are not available in the policy. Second, we find significant
+    security vulnerabilities within the file-based sandbox policy rules. We plan to
+    expand our analysis to non-file-based policy rules in future work.
+  - In this paper, we limit our investigation to the sandbox profiles and leave these
+    other daemon specific access control policies to future work.
+  - Finally, while the vast majority of iOS's access control policy is enforced in
+    Sandbox.kext using sandbox profiles, there are various access control checks within
+    system daemons. These system daemons maintain their own policies based on user
+    preferences (e.g., for Privacy Settings) and entitlements.

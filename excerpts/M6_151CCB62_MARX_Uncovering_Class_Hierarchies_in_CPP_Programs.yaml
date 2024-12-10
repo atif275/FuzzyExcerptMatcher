@@ -1,0 +1,48 @@
+1:
+  90_excr:
+  - "Abstract\u2014Reverse engineering of binary executables is a difficult task which\
+    \ gets more involved by the way compilers translate high-level concepts used in\
+    \ paradigms such as object-oriented programming into native code, as it is the\
+    \ case for C++."
+  - In this paper, we introduce Marx, an analysis framework to reconstruct class hierarchies
+    of C++ programs and resolve virtual callsites.
+  - The growth in complexity in contemporary C++ applications only amplifies the effect.
+  - This plethora of indirect calls makes analyzing C++ binaries very important, since
+    many exploits target exclusively C++ programs, but also significantly hard.
+2:
+  90_excr:
+  - In this paper, we introduce Marx, an analysis framework to reconstruct class hierarchies
+    of C++ programs and resolve virtual callsites.
+  - Our experimental results show that our approach achieves a high precision (93.2%
+    of the hierarchies reconstructed accurately for Node.js, 88.4% for MySQL Server)
+    while keeping analysis times practical.
+  - Marx can aid in implementing concrete, valuable tools e.g., in the domain of exploit
+    mitigations.
+3:
+  90_excr:
+  - In this paper, we introduce Marx, an analysis framework to reconstruct class hierarchies
+    of C++ programs and resolve virtual callsites. We have evaluated the results on
+    a diverse set of large, real-world applications. Our experimental results show
+    that our approach achieves a high precision (93.2% of the hierarchies reconstructed
+    accurately for Node.js, 88.4% for MySQL Server) while keeping analysis times practical.
+  - 'Furthermore, we show that, despite any imprecision in the analysis, the derived
+    information can be reliably used in classic software security hardening applications
+    without breaking programs. We showcase this property for two applications built
+    on top of the output of our framework: vtable protection and type-safe object
+    reuse.'
+  - Marx is a valuable framework for the reverse engineering community, however, as
+    we have already mentioned, security applications can leverage class relations
+    for protecting binaries. The information provided by the analysis allows us to
+    implement stronger binary-level defenses using type-based invariants.
+4:
+  90_excr:
+  - In this paper, we introduce Marx, an analysis framework to reconstruct class hierarchies
+    of C++ programs and resolve virtual callsites.
+  - Our experimental results show that our approach achieves a high precision (93.2%
+    of the hierarchies reconstructed accurately for Node.js, 88.4% for MySQL Server)
+    while keeping analysis times practical.
+  - Furthermore, we show that, despite any imprecision in the analysis, the derived
+    information can be reliably used in classic software security hardening applications
+    without breaking programs.
+  - 'We showcase this property for two applications built on top of the output of
+    our framework: vtable protection and type-safe object reuse.'

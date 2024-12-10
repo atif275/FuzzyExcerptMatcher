@@ -1,0 +1,43 @@
+1:
+  90_excr:
+  - In this paper, we provide the first study on how code that works as expected on
+    32-bit platforms can become vulnerable on 64-bit platforms.
+  - We systematically review the effects of data model changes between platforms.
+  - We find that the larger width of integer types and the increased amount of addressable
+    memory introduce previously non-existent vulnerabilities that often lie dormant
+    in program code.
+2:
+  90_excr:
+  - In this paper, we provide the first systematic study of these 64-bit migration
+    vulnerabilities. To this end, we analyze common 64-bit data models for C/C++ and
+    identify insecure programming patterns, when porting code from 32-bit architectures.
+  - 'We determine two interdependent sources for such vulnerabilities: (a) the changed
+    integer widths and (b) the very large address space that allows to allocate massive
+    amounts of memory.'
+  - For each of these sources, we analyze the underlying root causes and pinpoint
+    necessary conditions for their occurrence, thereby providing insights into migration
+    vulnerabilities as well as a reference for developers.
+  - To assess the presence of migration flaws in practice, we conduct an empirical
+    analysis and search for 64-bit issues in the source code of 200 GitHub projects
+    and all packages from Debian stable ('Jessie') marked as Required, Important or
+    Standard.
+3:
+  90_excr:
+  - We empirically evaluate the prevalence of these flaws on the source code of Debian
+    stable ('Jessie') and 200 popular open-source projects hosted on GitHub.
+  - Moreover, we discuss 64-bit migration vulnerabilities that have been discovered
+    as part of our study, including vulnerabilities in Chromium, the Boost C++ Libraries,
+    libarchive, the Linux Kernel, and zlib.
+  - For each of the identified classes of 64-bit issues, we present a corresponding
+    vulnerability in a high-quality software project, including Google's Chromium,
+    the GNU C Library, the Linux Kernel and the Boost C++ Libraries.
+4:
+  90_excr:
+  - In this paper, we provide the first study on how code that works as expected on
+    32-bit platforms can become vulnerable on 64-bit platforms.
+  - We systematically review the effects of data model changes between platforms.
+  - We find that the larger width of integer types and the increased amount of addressable
+    memory introduce previously non-existent vulnerabilities that often lie dormant
+    in program code.
+  - We empirically evaluate the prevalence of these flaws on the source code of Debian
+    stable ("Jessie") and 200 popular open-source projects hosted on GitHub.
