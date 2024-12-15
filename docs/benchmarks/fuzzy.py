@@ -11,7 +11,7 @@ def search() :
 	filename = ''
 	searchstring = ''
 	
-	print('enter the database filename')
+	print('enter the source filename')
 	filename = input('>')
 	print('\nenter the search filename')
 	searchfile = input('>')
@@ -56,7 +56,7 @@ def multiSearch(t) :
 	nextLock = Lock()
 	#treeLock = Lock()
 	
-	print('enter the database filename')
+	print('enter the source filename')
 	filename = input('>')
 	print('\nenter the search filename')
 	searchfile = input('>')

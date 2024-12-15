@@ -16,7 +16,7 @@ def threaded_search(source: str, lookup: List[str]) -> List[dict]:
 
 
 if __name__ == '__main__':
-    print('enter the database filename')
+    print('enter the source filename')
     db_file = open(input('>'))
     print('\nenter the search filename')
     search_file = open(input('>'))
