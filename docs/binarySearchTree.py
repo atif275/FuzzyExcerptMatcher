@@ -50,6 +50,7 @@ class Tree:
 	def __init__(self):
 		self.root = None
 
+
 	def setRoot(self, key, val):
 		self.root = Node(None, key, val)
 
